@@ -1,6 +1,6 @@
 # DHAKA-DON
 
-A Phase 1 low-poly, third-person Dhaka street-life game built with React, Vite, TypeScript, Three.js, and React Three Fiber.
+A low-poly, first-person/third-person Dhaka street-life game built with React, Vite, TypeScript, Three.js, and React Three Fiber.
 
 ## Run locally
 
@@ -14,7 +14,8 @@ npm run dev
 - **WASD / arrow keys** — move
 - **Click + drag (left or right mouse button)** — orbit the camera
 - **E** — enter / exit a ride
-- **V** — cycle rickshaw, CNG, leguna, local bus, and motorbike
+- **V** — toggle first-person / third-person camera
+- **B** — cycle rickshaw, CNG, leguna, local bus, and motorbike
 - **Left click / F** — punch and kick combo (click an NPC to target)
 - **H** — horn / bell
 - **R** — cycle Dhaka FM beat presets plus Radio Off while driving
