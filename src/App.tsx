@@ -80,14 +80,25 @@ function World({ position, setPosition, vehicle, onDistrict, honk, onCombat, onD
   const doCombat = useCallback((target?: number) => { attackAt.current = performance.now(); onCombat(target); }, [onCombat]);
   useEffect(() => {
     const c = controls.current;
-    const down = (e: KeyboardEvent) => { c.keys.add(e.key.toLowerCase()); if (e.key.toLowerCase() === 'f') doCombat(); };
-    const up = (e: KeyboardEvent) => c.keys.delete(e.key.toLowerCase());
-    const md = (e: MouseEvent) => { if (e.button === 2) c.dragging = true; };
-    const mu = () => c.dragging = false;
-    const mm = (e: MouseEvent) => { if (c.dragging) { c.yaw -= (e.clientX - c.lastX) * 0.006; c.pitch = THREE.MathUtils.clamp(c.pitch + (e.clientY - c.lastY) * 0.003, -0.12, 0.8); } c.lastX = e.clientX; c.lastY = e.clientY; };
+    const down = (e: KeyboardEvent) => {
+      if (['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
+      c.keys.add(e.code);
+      if (e.code === 'KeyF') doCombat();
+    };
+    const up = (e: KeyboardEvent) => c.keys.delete(e.code);
+    const beginDrag = (e: PointerEvent) => {
+      if (e.button !== 0 && e.button !== 2) return;
+      c.dragging = true; c.lastX = e.clientX; c.lastY = e.clientY;
+      gl.domElement.focus({ preventScroll: true });
+      try { gl.domElement.setPointerCapture(e.pointerId); } catch { /* Pointer capture may be blocked in embedded previews */ }
+    };
+    const endDrag = (e: PointerEvent) => { c.dragging = false; try { if (gl.domElement.hasPointerCapture(e.pointerId)) gl.domElement.releasePointerCapture(e.pointerId); } catch { /* Ignore lost capture */ } };
+    const mm = (e: PointerEvent) => { if (c.dragging) { c.yaw -= (e.clientX - c.lastX) * 0.006; c.pitch = THREE.MathUtils.clamp(c.pitch + (e.clientY - c.lastY) * 0.003, -0.12, 0.8); } c.lastX = e.clientX; c.lastY = e.clientY; };
+    const clearKeys = () => { c.keys.clear(); c.dragging = false; };
     const context = (e: Event) => e.preventDefault();
-    window.addEventListener('keydown', down); window.addEventListener('keyup', up); gl.domElement.addEventListener('mousedown', md); window.addEventListener('mouseup', mu); window.addEventListener('mousemove', mm); gl.domElement.addEventListener('contextmenu', context);
-    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); gl.domElement.removeEventListener('mousedown', md); window.removeEventListener('mouseup', mu); window.removeEventListener('mousemove', mm); gl.domElement.removeEventListener('contextmenu', context); };
+    window.addEventListener('keydown', down, { passive: false }); window.addEventListener('keyup', up); window.addEventListener('blur', clearKeys);
+    gl.domElement.addEventListener('pointerdown', beginDrag); gl.domElement.addEventListener('pointerup', endDrag); gl.domElement.addEventListener('pointercancel', endDrag); gl.domElement.addEventListener('pointermove', mm); gl.domElement.addEventListener('contextmenu', context);
+    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', clearKeys); gl.domElement.removeEventListener('pointerdown', beginDrag); gl.domElement.removeEventListener('pointerup', endDrag); gl.domElement.removeEventListener('pointercancel', endDrag); gl.domElement.removeEventListener('pointermove', mm); gl.domElement.removeEventListener('contextmenu', context); };
   }, [gl, doCombat]);
   useEffect(() => { if (player.current) player.current.position.set(...position); if (car.current) car.current.position.set(position[0] + 3, 0, position[2] + 2); }, []);
   useEffect(() => {
@@ -101,12 +112,24 @@ function World({ position, setPosition, vehicle, onDistrict, honk, onCombat, onD
     if (attackArm.current) { const elapsed=(performance.now()-attackAt.current)/1000; const punch=elapsed<.28?Math.sin((elapsed/.28)*Math.PI):0; attackArm.current.rotation.x=THREE.MathUtils.damp(attackArm.current.rotation.x,-punch*1.7,18,delta); }
     const c = controls.current; const active = vehicle ? car.current : player.current;
     if (active) {
-      const forward = Number(c.keys.has('w') || c.keys.has('arrowup')) - Number(c.keys.has('s') || c.keys.has('arrowdown'));
-      const side = Number(c.keys.has('d') || c.keys.has('arrowright')) - Number(c.keys.has('a') || c.keys.has('arrowleft'));
+      const forward = Number(c.keys.has('KeyW') || c.keys.has('ArrowUp')) - Number(c.keys.has('KeyS') || c.keys.has('ArrowDown'));
+      const side = Number(c.keys.has('KeyD') || c.keys.has('ArrowRight')) - Number(c.keys.has('KeyA') || c.keys.has('ArrowLeft'));
       const maxSpeed = vehicle === 'motorbike' ? 12 : vehicle === 'bus' ? 5 : vehicle === 'leguna' ? 7 : vehicle ? 8 : 5;
       const acceleration = vehicle === 'bus' ? 3 : vehicle === 'motorbike' ? 11 : 7;
       c.speed = THREE.MathUtils.damp(c.speed, forward * maxSpeed, acceleration, delta);
-      if (Math.abs(c.speed) > 0.02 || side) { active.rotation.y = c.yaw + Math.atan2(side, Math.max(0.1, forward || 0.1)); active.position.x -= Math.sin(c.yaw) * c.speed * delta; active.position.z -= Math.cos(c.yaw) * c.speed * delta; }
+      if (vehicle) {
+        // Steering is independent of throttle: the rider can turn at idle and at very low speed.
+        active.rotation.y -= side * (vehicle === 'motorbike' ? 2.8 : vehicle === 'bus' ? 1.25 : 1.9) * delta;
+        active.position.x -= Math.sin(active.rotation.y) * c.speed * delta;
+        active.position.z -= Math.cos(active.rotation.y) * c.speed * delta;
+      } else {
+        active.rotation.y = c.yaw;
+        const forwardX = -Math.sin(c.yaw), forwardZ = -Math.cos(c.yaw);
+        const rightX = Math.cos(c.yaw), rightZ = -Math.sin(c.yaw);
+        const walkSpeed = 5;
+        active.position.x += (forwardX * forward + rightX * side) * walkSpeed * delta;
+        active.position.z += (forwardZ * forward + rightZ * side) * walkSpeed * delta;
+      }
       active.position.x = THREE.MathUtils.clamp(active.position.x, -31, 31); active.position.z = THREE.MathUtils.clamp(active.position.z, -9, 10);
       const target = active.position.clone().add(new THREE.Vector3(0, 1.2, 0));
       const behind = new THREE.Vector3(Math.sin(c.yaw) * 7, 3 + c.pitch * 2, Math.cos(c.yaw) * 7);
@@ -120,7 +143,7 @@ function World({ position, setPosition, vehicle, onDistrict, honk, onCombat, onD
   return <>
     <color attach="background" args={['#c3d5cd']} /><fog attach="fog" args={['#c3d5cd', 34, 90]} /><Sky sunPosition={[80, 30, 20]} turbidity={8} rayleigh={1.3} />
     <ambientLight intensity={1.45} /><directionalLight position={[-12, 22, 14]} intensity={2.4} castShadow shadow-mapSize={[2048, 2048]} />
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.14, 0]} receiveShadow onPointerDown={(e)=>{if(e.button===0){e.stopPropagation();doCombat();}}}><planeGeometry args={[100, 50]} /><meshStandardMaterial color="#8fa78a" /></mesh>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.14, 0]} receiveShadow onClick={(e)=>{if(e.button===0){e.stopPropagation();doCombat();}}}><planeGeometry args={[100, 50]} /><meshStandardMaterial color="#8fa78a" /></mesh>
     {/* connected arterial road */}<mesh position={[0, -0.06, 0]}><boxGeometry args={[68, 0.12, 9]} /><meshStandardMaterial color="#555753" /></mesh>
     {Array.from({ length: 18 }, (_, i) => <mesh key={`dash${i}`} position={[-32 + i * 3.8, 0.008, 0]}><boxGeometry args={[1.5, 0.02, 0.13]} /><meshStandardMaterial color="#e6d6a1" /></mesh>)}
     {[-4.4, 4.4].map((z) => <mesh key={z} position={[0, 0, z]}><boxGeometry args={[68, 0.05, 0.18]} /><meshStandardMaterial color="#e7d4a3" /></mesh>)}
@@ -198,11 +221,11 @@ function App() {
     return () => { window.clearInterval(timer); void ctx.close(); };
   }, [radioIndex, vehicle, soundOn]);
   const interact = useCallback(() => { if (vehicle) { setVehicle(null); setRadioIndex(-1); setMessage(save.lang === 'bangla' ? 'নেমে গেলেন · রাইড পার্ক করা' : 'Ride parked · back on foot'); } else { setVehicle(selectedRide); say('hijack'); } }, [vehicle, selectedRide, save.lang, say]);
-  useEffect(() => { const down = (e: KeyboardEvent) => { if (e.repeat) return; if (e.key.toLowerCase() === 'e') interact(); if (e.key.toLowerCase() === 'h') { setHonk(v=>v+1); setMessage(save.lang === 'bangla' ? 'পোঁ পোঁ!' : 'PON PON!'); window.setTimeout(()=>setMessage(''),1200); } if (e.key.toLowerCase() === 't') say('tea_stall'); if (e.key.toLowerCase() === 'v' && !vehicle) setSelectedRide(v=>{const all:Vehicle[]=['rickshaw','cng','leguna','bus','motorbike'];return all[(all.indexOf(v)+1)%all.length];}); if (e.key.toLowerCase() === 'r' && vehicle) setRadioIndex(v=>(v+1)%radioPresets.length); }; window.addEventListener('keydown',down); return ()=>window.removeEventListener('keydown',down); }, [interact, say, save.lang, vehicle]);
+  useEffect(() => { const down = (e: KeyboardEvent) => { if (e.repeat) return; if (e.code === 'KeyE') interact(); if (e.code === 'KeyH') { setHonk(v=>v+1); setMessage(save.lang === 'bangla' ? 'পোঁ পোঁ!' : 'PON PON!'); window.setTimeout(()=>setMessage(''),1200); } if (e.code === 'KeyT') say('tea_stall'); if (e.code === 'KeyV' && !vehicle) setSelectedRide(v=>{const all:Vehicle[]=['rickshaw','cng','leguna','bus','motorbike'];return all[(all.indexOf(v)+1)%all.length];}); if (e.code === 'KeyR' && vehicle) setRadioIndex(v=>(v+1)%radioPresets.length); }; window.addEventListener('keydown',down); return ()=>window.removeEventListener('keydown',down); }, [interact, say, save.lang, vehicle]);
   useEffect(() => { const interval = window.setInterval(() => { const latest = latestSave.current; void syncSave({ ...latest.save, position: latest.position }); }, 12000); return () => window.clearInterval(interval); }, [syncSave]);
   const patch = (changes: Partial<Save>) => void syncSave({ ...save, ...changes });
   return <main className="game-shell">
-    <Canvas shadows camera={{ position: [-7, 5, 12], fov: 52 }} dpr={[1,1.5]} onPointerMissed={()=>attack()}><World position={position} setPosition={setPosition} vehicle={vehicle} onDistrict={setDistrict} honk={honk} onCombat={attack} onDialogue={say} npcHp={npcHp} npcHits={npcHits} bubble={bubble} /></Canvas>
+    <Canvas shadows camera={{ position: [-7, 5, 12], fov: 52 }} dpr={[1,1.5]} onCreated={({gl})=>{gl.domElement.tabIndex=0;gl.domElement.style.touchAction='none';}}><World position={position} setPosition={setPosition} vehicle={vehicle} onDistrict={setDistrict} honk={honk} onCombat={attack} onDialogue={say} npcHp={npcHp} npcHits={npcHits} bubble={bubble} /></Canvas>
     <div className="grain" />
     <header className="topbar"><a className="brand" href="#"><span className="brand-mark">D</span><span>DHAKA<span className="brand-dash">—</span>DON<small>STREET LIFE SIMULATOR</small></span></a><div className="district-pill"><i /> LIVE FROM <b>{district.toUpperCase()}</b></div><button className="icon-button" onClick={()=>setSoundOn(!soundOn)} aria-label="Toggle sound">{soundOn?'♫':'♪'}<span>{soundOn?'SOUND ON':'SOUND OFF'}</span></button></header>
     <section className="mission-card"><div className="eyebrow"><span className="live-dot"/> FREE ROAM <span className="divider">/</span> PHASE 01</div><h1>Own the<br/><em>streets.</em></h1><p>Three districts. One city.<br/>Your story starts here.</p><div className="mission-district"><div className="district-number">0{districts.findIndex(d=>d.name.toLowerCase()===district.toLowerCase().replace(' ',' '))+1 || 2}</div><div><small>YOU'RE IN</small><b>{district.toUpperCase()}</b><span>{districts.find(d=>d.name.toLowerCase()===district.toLowerCase())?.bangla}</span></div></div><div className="progress"><span style={{width: district==='Puran Dhaka'?'28%':district==='Dhanmondi'?'84%':'55%'}}/></div><div className="district-track"><span>PURAN DHAKA</span><span>MOHAMMADPUR</span><span>DHANMONDI</span></div><button className="mission-button" onClick={()=>say('tea_stall')}>EXPLORE THE STREETS <b>↗</b></button></section>
