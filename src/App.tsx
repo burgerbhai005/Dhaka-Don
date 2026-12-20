@@ -5,6 +5,7 @@ import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, u
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import dialogues from './data/dialogues.json';
 import { asphaltTexture, busLiveryTexture, cngPaintTexture, facadeTextures, legunaPaintTexture, motorbikePaintTexture, rickshawArtTexture, roughnessTexture, shopSignTextures, sidewalkTexture } from './utils/proceduralTextures';
 
@@ -162,35 +163,34 @@ const modelYawOffset: Record<'rickshaw'|'cng'|'leguna',number> = {
 };
 function colorVehicleVertices(root: THREE.Object3D, type: 'cng'|'leguna') {
   root.updateMatrixWorld(true);
+  const base=type==='cng'?0x22b561:0x2b8ae0;
   root.traverse(node=>{
     const mesh=node as THREE.Mesh;
     if(!mesh.isMesh||!mesh.geometry) return;
-    const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
-    if(materials.some(material=>!!(material as THREE.MeshStandardMaterial)?.map)) return;
-    const geometry=mesh.geometry.clone();
-    geometry.computeBoundingBox();
-    const bb=geometry.boundingBox; const position=geometry.getAttribute('position');
-    if(!bb||!position) return;
-    const height=Math.max(.0001,bb.max.y-bb.min.y);
-    const colors=new Float32Array(position.count*3);
-    for(let i=0;i<position.count;i++){
-      // Mesh-local Y is the asset's designed height axis; this avoids parent/world transforms
-      // making different parts of the same vehicle acquire inconsistent palette bands.
-      const ny=THREE.MathUtils.clamp((position.getY(i)-bb.min.y)/height,0,1);
-      let hex:string;
-      if(ny<.20) hex='#222629';
-      else if(type==='cng') hex=ny<.62?'#1ea857':ny<.76?'#f0c419':'#264d36';
-      else if(ny<.38) hex='#2980d9';
-      else if(ny<.46) hex='#f2c922';
-      else if(ny<.60) hex='#2980d9';
-      else if(ny<.74) hex='#3e4650';
-      else hex='#555b62';
-      const color=new THREE.Color(hex);
-      colors[i*3]=color.r; colors[i*3+1]=color.g; colors[i*3+2]=color.b;
-    }
-    geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
-    mesh.geometry=geometry;
-    mesh.material=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.75,metalness:.08,side:THREE.DoubleSide});
+    const oldMaterials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+    if(oldMaterials.some(material=>!!(material as THREE.MeshStandardMaterial)?.map)) return;
+    const brightMaterial=()=>new THREE.MeshStandardMaterial({color:base,roughness:.88,metalness:0,emissive:0x111111,side:THREE.DoubleSide});
+    try {
+      const geometry=mesh.geometry.clone(); geometry.computeBoundingBox();
+      const bb=geometry.boundingBox; const position=geometry.getAttribute('position');
+      if(!bb||!position||position.count===0){mesh.material=brightMaterial();return;}
+      const height=Math.max(.0001,bb.max.y-bb.min.y), colors=new Float32Array(position.count*3);
+      for(let i=0;i<position.count;i++){
+        const ny=THREE.MathUtils.clamp((position.getY(i)-bb.min.y)/height,0,1);
+        let hex:string;
+        if(ny<.22) hex='#2a2f33';
+        else if(type==='cng') hex=ny<.62?'#22b561':ny<.76?'#f4c829':'#2c6644';
+        else if(ny<.38) hex='#2b8ae0';
+        else if(ny<.46) hex='#f7cf28';
+        else if(ny<.60) hex='#2b8ae0';
+        else if(ny<.74) hex='#4f5966';
+        else hex='#68717a';
+        const color=new THREE.Color(hex); colors[i*3]=color.r;colors[i*3+1]=color.g;colors[i*3+2]=color.b;
+      }
+      geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
+      mesh.geometry=geometry;
+      mesh.material=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.88,metalness:0,emissive:0x111111,side:THREE.DoubleSide});
+    } catch { mesh.material=brightMaterial(); }
   });
 }
 function normalizeVehicleScene(source: THREE.Group, type: 'rickshaw'|'cng'|'leguna') {
@@ -200,7 +200,7 @@ function normalizeVehicleScene(source: THREE.Group, type: 'rickshaw'|'cng'|'legu
     if(!mesh.isMesh) return;
     mesh.castShadow=true; mesh.receiveShadow=true;
     if(type==='rickshaw') {
-      const fix=(material:THREE.Material)=>{const clone=material.clone();const textured=clone as THREE.MeshStandardMaterial;textured.color?.set(0xffffff);if(textured.map)textured.map.colorSpace=THREE.SRGBColorSpace;textured.side=THREE.DoubleSide;return clone;};
+      const fix=(material:THREE.Material)=>{const clone=material.clone();const textured=clone as THREE.MeshStandardMaterial;textured.color?.setHex(0xffffff);if(textured.map)textured.map.colorSpace=THREE.SRGBColorSpace;textured.metalness=0;textured.roughness=.85;textured.side=THREE.DoubleSide;textured.needsUpdate=true;return clone;};
       mesh.material=Array.isArray(mesh.material)?mesh.material.map(fix):fix(mesh.material);
     }
   });
@@ -344,6 +344,20 @@ function Pedestrian({ index, hp, hits, hostile, playerPosition, onHit, onRetalia
     <Html position={[0,1.9,0]} center distanceFactor={14}><div className="npc-hp"><div><i style={{width:`${hp}%`}}/></div><small>{hp} HP</small></div></Html>
   </group>;
 }
+function BrightVehicleEnvironment() {
+  const {gl,scene}=useThree();
+  useEffect(()=>{
+    const generator=new THREE.PMREMGenerator(gl);
+    const room=new RoomEnvironment();
+    const target=generator.fromScene(room,.04);
+    const previous=scene.environment;
+    scene.environment=target.texture;
+    (scene as THREE.Scene & {environmentIntensity:number}).environmentIntensity=.68;
+    room.dispose(); generator.dispose();
+    return()=>{scene.environment=previous;target.dispose();};
+  },[gl,scene]);
+  return null;
+}
 function World({ position, setPosition, vehicle, onDistrict, honk, onCombat, onDialogue, npcHp, npcHits, hostileIndex, onRetaliate, bubble, timeOfDay, cameraMode }: { position: [number, number, number]; setPosition: (p: [number, number, number]) => void; vehicle: Vehicle | null; onDistrict: (d: string) => void; honk: number; onCombat: (index?: number) => void; onDialogue: (event: keyof typeof dialogues) => void; npcHp: number[]; npcHits: number[]; hostileIndex: number; onRetaliate: () => void; bubble: { text: string; position: [number,number,number] } | null; timeOfDay: TimeOfDay; cameraMode: CameraMode }) {
   const player = useRef<THREE.Group>(null);
   const car = useRef<THREE.Group>(null);
@@ -422,10 +436,11 @@ function World({ position, setPosition, vehicle, onDistrict, honk, onCombat, onD
   });
   useEffect(() => { if (honk && typeof window !== 'undefined') { try { const audio = new AudioContext(); const osc = audio.createOscillator(); const gain = audio.createGain(); osc.frequency.value = vehicle === 'cng' ? 520 : 850; gain.gain.value = 0.045; osc.connect(gain); gain.connect(audio.destination); osc.start(); osc.stop(audio.currentTime + 0.14); osc.onended = () => void audio.close(); } catch { /* Audio unavailable */ } } }, [honk, vehicle]);
   return <>
+    <BrightVehicleEnvironment />
     <color attach="background" args={[timeOfDay==='night'?'#263744':timeOfDay==='evening'?'#e8d5b5':'#c3d5cd']} /><fog attach="fog" args={[timeOfDay==='night'?'#263744':timeOfDay==='evening'?'#e8d5b5':'#c3d5cd', timeOfDay==='night'?22:34, timeOfDay==='night'?68:90]} />
     <Sky sunPosition={timeOfDay==='night'?[0,-8,0]:timeOfDay==='evening'?[-8,3,8]:[80,30,20]} turbidity={timeOfDay==='night'?14:8} rayleigh={timeOfDay==='night'?.5:1.3} />
     <hemisphereLight args={[timeOfDay==='night'?'#587188':'#f1e1c5','#625744',timeOfDay==='night'?.7:1.2]} />
-    <ambientLight intensity={timeOfDay==='night'?.38:timeOfDay==='evening'?.75:1.0} /><directionalLight position={[-12,22,14]} intensity={timeOfDay==='night'?.22:timeOfDay==='evening'?1.25:2.0} castShadow shadow-mapSize={[1024,1024]} />
+    <ambientLight color="#fff4e0" intensity={timeOfDay==='night'?.85:.85} /><hemisphereLight args={[0xfff8e7,0x9b8770,1.1]} /><directionalLight color="#ffe6ba" position={[-12,22,14]} intensity={1.6} castShadow shadow-mapSize={[1024,1024]} />{/* balanced fill for reflective and untextured vehicle surfaces */}<directionalLight position={[-12,22,14]} intensity={timeOfDay==='night'?.22:timeOfDay==='evening'?1.25:2.0} castShadow shadow-mapSize={[1024,1024]} />
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.14, 0]} receiveShadow onClick={(e)=>{if(e.button===0){e.stopPropagation();doCombat();}}}><planeGeometry args={[100, 50]} /><meshStandardMaterial color="#8fa78a" /></mesh>
     {/* connected arterial road */}<mesh position={[0, -0.06, 0]} receiveShadow><boxGeometry args={[68, 0.12, 9]} /><meshStandardMaterial map={asphaltTexture} roughnessMap={roughnessTexture} roughness={0.82} /></mesh>
     {[-1,1].map(side=><group key={`walk-${side}`}><mesh position={[0,.015,side*5.55]} receiveShadow><boxGeometry args={[68,.16,2.1]} /><meshStandardMaterial map={sidewalkTexture} roughnessMap={roughnessTexture} roughness={.94} /></mesh><mesh position={[0,.08,side*4.52]}><boxGeometry args={[68,.18,.16]} /><meshStandardMaterial color="#c4b89d" roughness={.88} /></mesh></group>)}
