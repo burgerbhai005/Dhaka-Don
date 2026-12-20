@@ -1,10 +1,11 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, Sky } from '@react-three/drei';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import dialogues from './data/dialogues.json';
-import { asphaltTexture, facadeTextures, rickshawArtTexture, roughnessTexture, shopSignTextures, sidewalkTexture } from './utils/proceduralTextures';
+import { asphaltTexture, busLiveryTexture, cngPaintTexture, facadeTextures, legunaPaintTexture, motorbikePaintTexture, rickshawArtTexture, roughnessTexture, shopSignTextures, sidewalkTexture } from './utils/proceduralTextures';
 
 type Lang = 'banglish' | 'bangla';
 type Mode = 'clean' | 'raw';
@@ -36,26 +37,101 @@ function Building({ position, color, height, width = 2, style = 'mid', night = f
     <mesh position={[0, height + 0.07, 0]}><boxGeometry args={[width + 0.2, 0.16, 2.7]} /><meshStandardMaterial color="#252922" /></mesh>
   </group>;
 }
-function RickshawModel({ color = '#efbb46', scale = 1 }: { color?: string; scale?: number }) {
-  return <group scale={scale}>
-    <mesh position={[0, 0.72, -0.05]} castShadow><boxGeometry args={[1.7, 0.35, 1]} /><meshStandardMaterial color="#19784b" /></mesh>
-    <mesh position={[0, 1.28, -0.12]}><cylinderGeometry args={[0.75, 0.7, 0.08, 10]} /><meshStandardMaterial map={rickshawArtTexture} color={color} roughness={0.7} /></mesh>
-    <mesh position={[0,1.27,-.12]} scale={[1,.42,.82]}><sphereGeometry args={[.74,12,8]} /><meshStandardMaterial map={rickshawArtTexture} color={color} roughness={.72} /></mesh>
-    <mesh position={[0, 1.08, -0.12]}><cylinderGeometry args={[0.53, 0.53, 0.08, 8]} /><meshStandardMaterial color="#f4dfaa" /></mesh>
-    <mesh position={[0, 0.82, -0.56]}><boxGeometry args={[0.9, 0.48, 0.12]} /><meshStandardMaterial color="#b83e30" /></mesh>
-    {[-0.72, 0.72].map((x) => <group key={x} position={[x, 0.3, 0.1]} rotation={[0, 0, Math.PI / 2]}><mesh><cylinderGeometry args={[0.29, 0.29, 0.13, 12]} /><meshStandardMaterial color="#242724" /></mesh>{Array.from({length:8},(_,i)=>{const a=i*Math.PI/4;return <mesh key={i} position={[0,Math.sin(a)*.13,Math.cos(a)*.13]} rotation={[a,0,0]}><cylinderGeometry args={[.009,.009,.27,5]} /><meshStandardMaterial color="#d4bd80" /></mesh>;})}<mesh position={[0, 0.08, 0]}><cylinderGeometry args={[0.13, 0.13, 0.14, 8]} /><meshStandardMaterial color="#d4bd80" /></mesh></group>)}
-    <mesh position={[0.72, 0.7, 0.55]} rotation={[0.2, 0, -0.2]}><cylinderGeometry args={[0.035, 0.035, 1.1]} /><meshStandardMaterial color="#d6c597" /></mesh>
+type VehicleMotion = { speed: number; steering: number };
+const VehicleMotionContext = createContext<VehicleMotion | null>(null);
+
+function Beam({ from, to, radius = .035, color = '#343a36' }: { from: [number,number,number]; to: [number,number,number]; radius?: number; color?: string }) {
+  const transform = useMemo(() => {
+    const start = new THREE.Vector3(...from), end = new THREE.Vector3(...to), dir = end.clone().sub(start);
+    return { position: start.add(end).multiplyScalar(.5), quaternion: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),dir.clone().normalize()), length: dir.length() };
+  }, [from[0],from[1],from[2],to[0],to[1],to[2]]);
+  return <mesh position={transform.position} quaternion={transform.quaternion}><cylinderGeometry args={[radius,radius,transform.length,7]} /><meshStandardMaterial color={color} metalness={.28} roughness={.58} /></mesh>;
+}
+function Wheel({ position, radius = .34, width = .14, tire = '#202322', spokes = true, steerable = false }: { position: [number,number,number]; radius?: number; width?: number; tire?: string; spokes?: boolean; steerable?: boolean }) {
+  const ref=useRef<THREE.Group>(null); const motion=useContext(VehicleMotionContext);
+  useFrame((_,dt)=>{if(ref.current&&motion){ref.current.rotation.x += motion.speed*dt/radius;ref.current.rotation.y=THREE.MathUtils.damp(ref.current.rotation.y,steerable?motion.steering:0,10,dt);}});
+  return <group ref={ref} position={position}>
+    <mesh rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[radius,radius,width,16,1]} /><meshStandardMaterial color={tire} roughness={.96} /></mesh>
+    <mesh position={[width*.51,0,0]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[radius*.69,radius*.69,.025,16]} /><meshStandardMaterial color="#a7a394" metalness={.62} roughness={.38} /></mesh>
+    <mesh position={[-width*.51,0,0]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[radius*.69,radius*.69,.025,16]} /><meshStandardMaterial color="#a7a394" metalness={.62} roughness={.38} /></mesh>
+    {spokes&&Array.from({length:10},(_,i)=>{const a=i*Math.PI/5;return <Fragment key={i}>{[-1,1].map(side=><mesh key={side} position={[side*width*.54,Math.sin(a)*radius*.34,Math.cos(a)*radius*.34]} rotation={[a,0,Math.PI/2]}><cylinderGeometry args={[.009,.009,radius*.68,5]} /><meshStandardMaterial color="#d3c9ad" metalness={.55} /></mesh>)}</Fragment>;})}
+    <mesh rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[radius*.15,radius*.15,width*1.12,10]} /><meshStandardMaterial color="#dbd1b4" metalness={.65} /></mesh>
+  </group>;
+}
+function WheelArch({ position, radius, color='#383d39' }: { position:[number,number,number]; radius:number; color?:string }) {
+  const geometry=useMemo(()=>{const points=Array.from({length:13},(_,i)=>{const a=Math.PI*i/12;return new THREE.Vector3(0,radius*Math.sin(a),radius*Math.cos(a));});return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),24,.055,6,false);},[radius]);
+  return <mesh position={position} geometry={geometry}><meshStandardMaterial color={color} roughness={.8} /></mesh>;
+}
+function RickshawHood() {
+  const geometry=useMemo(()=>{const shape=new THREE.Shape();shape.moveTo(-.74,1.36);shape.lineTo(-.74,2.16);shape.quadraticCurveTo(-.69,2.8,0,2.92);shape.quadraticCurveTo(.69,2.8,.74,2.16);shape.lineTo(.74,1.36);shape.lineTo(.57,1.5);shape.lineTo(.57,2.13);shape.quadraticCurveTo(.53,2.58,0,2.67);shape.quadraticCurveTo(-.53,2.58,-.57,2.13);shape.lineTo(-.57,1.5);shape.closePath();return new THREE.ExtrudeGeometry(shape,{depth:1.12,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.025,bevelThickness:.025,curveSegments:12});},[]);
+  return <mesh position={[0,0,.23]} geometry={geometry} castShadow><meshStandardMaterial map={rickshawArtTexture} side={THREE.DoubleSide} roughness={.8} /></mesh>;
+}
+function RickshawModel() {
+  return <group>
+    {/* Ground-hugging trike: steerable front wheel, crank, triangulated bicycle frame, rear axle */}
+    <Wheel position={[0,.31,-1.28]} radius={.31} width={.085} steerable />
+    <Wheel position={[-.87,.34,.57]} radius={.34} width={.12} />
+    <Wheel position={[.87,.34,.57]} radius={.34} width={.12} />
+    <Beam from={[0,.31,-1.28]} to={[0,.92,-.15]} radius={.035} color="#b99a56" />
+    <Beam from={[0,.92,-.15]} to={[-.72,.35,.57]} radius={.04} color="#bfaa68" />
+    <Beam from={[0,.92,-.15]} to={[.72,.35,.57]} radius={.04} color="#bfaa68" />
+    <Beam from={[0,.48,.12]} to={[-.87,.34,.57]} radius={.035} color="#b6a35f" />
+    <Beam from={[0,.48,.12]} to={[.87,.34,.57]} radius={.035} color="#b6a35f" />
+    <Beam from={[0,.31,-1.28]} to={[0,1.03,-1.03]} radius={.045} color="#bb9c56" />
+    <Beam from={[-.48,.36,.57]} to={[.48,.36,.57]} radius={.035} color="#b79c58" />
+    <mesh position={[0,.49,.12]} rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[.16,.16,.09,12]} /><meshStandardMaterial color="#39352c" /></mesh>
+    <Beam from={[-.23,.46,.12]} to={[.23,.46,.12]} radius={.025} color="#62563e" />
+    <mesh position={[.1,.42,.36]} rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[.19,.19,.48,12]} /><meshStandardMaterial color="#35352e" /></mesh>
+    <Beam from={[.12,.42,.13]} to={[.12,.42,.59]} radius={.018} color="#b89e5f" />
+    <mesh position={[0,.98,-.18]}><boxGeometry args={[.38,.11,.42]} /><meshStandardMaterial color="#342e26" /></mesh>
+    <Beam from={[-.43,1.17,-1.03]} to={[.43,1.17,-1.03]} radius={.035} color="#8b7650" />
+    <Beam from={[-.43,1.17,-1.03]} to={[-.34,1.05,-.88]} radius={.04} color="#292a25" />
+    <Beam from={[.43,1.17,-1.03]} to={[.34,1.05,-.88]} radius={.04} color="#292a25" />
+    {/* Rear passenger tub, raised footboard, padded floral bench and arm rails */}
+    <mesh position={[0,.72,.66]} castShadow><boxGeometry args={[1.54,.62,1.18]} /><meshStandardMaterial color="#17744e" roughness={.72} /></mesh>
+    <mesh position={[0,.39,1.23]}><boxGeometry args={[1.18,.1,.36]} /><meshStandardMaterial color="#c39c53" /></mesh>
+    <mesh position={[0,1.08,.47]}><boxGeometry args={[1.34,.17,.52]} /><meshStandardMaterial color="#a73f39" /></mesh>
+    <mesh position={[0,1.19,.47]}><boxGeometry args={[1.24,.07,.43]} /><meshStandardMaterial map={rickshawArtTexture} roughness={.82} /></mesh>
+    {[-.73,.73].map(x=><group key={x}><Beam from={[x,.81,.12]} to={[x,1.05,.3]} radius={.035} color="#dfb451"/><Beam from={[x,1.05,.3]} to={[x,1.05,.9]} radius={.035} color="#dfb451"/><Beam from={[x,.77,1.16]} to={[x,1.06,1.16]} radius={.045} color="#d3a64e"/></group>)}
+    <mesh position={[0,.62,1.2]}><boxGeometry args={[1.35,.12,.1]} /><meshStandardMaterial color="#e2c575" /></mesh>
+    {/* Tall arched folding hood. Extruded curved silhouette uses original hand-painted Dhaka floral canvas. */}
+    <RickshawHood />
+    {[-.74,.74].map(x=><Beam key={x} from={[x,1.35,.25]} to={[x,2.18,.25]} radius={.028} color="#d5b160"/>)}
+    <mesh position={[0,1.55,-.63]}><boxGeometry args={[.68,.08,.16]} /><meshStandardMaterial color="#c24039" /></mesh>
+    {/* Painted mudguards */}
+    <mesh position={[0,.44,-1.28]} scale={[.44,.12,.34]}><sphereGeometry args={[1,12,8]} /><meshStandardMaterial color="#d54d3d" /></mesh>
+    {[-.87,.87].map(x=><mesh key={x} position={[x,.49,.57]} scale={[.18,.13,.48]}><sphereGeometry args={[1,12,8]} /><meshStandardMaterial color="#e4b848" /></mesh>)}
   </group>;
 }
 function CngModel() {
+  const bodyGeometry=useMemo(()=>new RoundedBoxGeometry(.62,.68,1.28,3,.1),[]);
   return <group>
-    <mesh position={[0, 0.72, 0]} castShadow><boxGeometry args={[1.7, 0.75, 2.5]} /><meshStandardMaterial color="#148b79" /></mesh>
-    <mesh position={[0, 1.25, -0.1]}><boxGeometry args={[1.55, 0.46, 1.35]} /><meshStandardMaterial color="#8ac3b5" transparent opacity={0.8} /></mesh>
-    <mesh position={[0,1.58,-.08]} scale={[.92,.33,1.15]}><sphereGeometry args={[1,12,8]} /><meshStandardMaterial color="#178875" roughness={.6} /></mesh>
-    {[-.42,-.2,0,.2,.42].map(x=><mesh key={x} position={[x,.63,-1.27]}><boxGeometry args={[.045,.4,.06]} /><meshStandardMaterial color="#d6d0ba" metalness={.45} /></mesh>)}
-    {[-.58,.58].map(x=><mesh key={x} position={[x,.88,-1.29]}><sphereGeometry args={[.13,8,6]} /><meshStandardMaterial color="#ffedb7" emissive="#ffcf72" emissiveIntensity={.7} /></mesh>)}
-    <mesh position={[0, 0.31, 0.05]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.15, 0.15, 1.76, 12]} /><meshStandardMaterial color="#272925" /></mesh>
-    {[-0.62, 0.62].map((z) => <mesh key={z} position={[0, 0.3, z]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.3, 0.3, 0.13, 12]} /><meshStandardMaterial color="#242724" /></mesh>)}
+    <Wheel position={[0,.32,-.86]} radius={.32} width={.17} spokes={false} steerable />
+    <Wheel position={[-.86,.32,.76]} radius={.32} width={.16} spokes={false} />
+    <Wheel position={[.86,.32,.76]} radius={.32} width={.16} spokes={false} />
+    <WheelArch position={[0,.32,-.86]} radius={.34} color="#188d59" />
+    {[-.99,.99].map(x=><WheelArch key={x} position={[x,.32,.76]} radius={.34} color="#178a58"/>)}
+    {/* Rounded bright-green lower tub and wheel skirts */}
+    {[-.51,.51].map(x=><mesh key={x} geometry={bodyGeometry} position={[x,.67,.18]} castShadow><meshStandardMaterial map={cngPaintTexture} roughness={.55} /></mesh>)}
+    <mesh position={[0,.86,-.91]} rotation={[.16,0,0]}><boxGeometry args={[1.52,.42,.55]} /><meshStandardMaterial map={cngPaintTexture} roughness={.48} /></mesh>
+    <mesh position={[0,.48,.93]}><boxGeometry args={[1.45,.35,.34]} /><meshStandardMaterial map={cngPaintTexture} /></mesh>
+    <mesh position={[0,.55,-.86]} scale={[.5,.16,.48]}><sphereGeometry args={[1,12,8]} /><meshStandardMaterial color="#13884f" /></mesh>
+    <mesh position={[0,.38,-1.08]}><boxGeometry args={[1.3,.16,.2]} /><meshStandardMaterial color="#202b29" metalness={.5} /></mesh>
+    {/* Yellow-framed windscreen, wiper, mirrors, grille cage and lamps */}
+    <mesh position={[0,1.33,-.91]} rotation={[-.12,0,0]}><boxGeometry args={[1.34,.73,.055]} /><meshStandardMaterial color="#b2d3ca" transparent opacity={.66} roughness={.2} /></mesh>
+    {[-.73,.73].map(x=><Beam key={`trim${x}`} from={[x,1.0,-.9]} to={[x,1.72,-.87]} radius={.045} color="#e8bb3f"/>)}
+    <Beam from={[-.74,1.72,-.86]} to={[.74,1.72,-.86]} radius={.05} color="#e8bb3f"/>
+    <Beam from={[-.48,1.19,-.96]} to={[.48,1.19,-.96]} radius={.018} color="#343a38"/>
+    <Beam from={[-.4,.92,-.74]} to={[-.68,1.74,-.76]} radius={.035} color="#222724"/><Beam from={[.4,.92,-.74]} to={[.68,1.74,-.76]} radius={.035} color="#222724"/>
+    {[-.94,.94].map(x=><group key={x}><Beam from={[x,.9,-.74]} to={[x*1.22,1.42,-.68]} radius={.025} color="#3a3932"/><mesh position={[x*1.22,1.43,-.68]}><boxGeometry args={[.25,.12,.12]} /><meshStandardMaterial color="#282d2a" /></mesh></group>)}
+    {[-.44,-.22,0,.22,.44].map(x=><Beam key={x} from={[x,.38,-1.18]} to={[x,.89,-1.14]} radius={.023} color="#bec2b6"/>)}
+    {[-.56,.56].map(x=><mesh key={x} position={[x,.78,-1.17]}><sphereGeometry args={[.12,10,8]} /><meshStandardMaterial color="#fff1c0" emissive="#ffd16c" emissiveIntensity={.7} /></mesh>)}
+    {/* Open passenger side with bars, dark bench, and supported curved canvas canopy */}
+    <mesh position={[0,1.05,.67]}><boxGeometry args={[1.18,.26,.48]} /><meshStandardMaterial color="#182822" /></mesh>
+    {[-.78,.78].map(x=><group key={x}><Beam from={[x,.68,-.58]} to={[x,1.91,-.44]} radius={.045} color="#e2c24b"/><Beam from={[x,1.91,-.44]} to={[x,2.02,.93]} radius={.045} color="#e2c24b"/>{[1.12,1.42].map(y=><Beam key={y} from={[x,y,-.35]} to={[x,y,.82]} radius={.023} color="#d2c9a7"/>)}</group>)}
+    <mesh position={[0,2.0,.15]} scale={[.9,.34,1.16]}><sphereGeometry args={[1,14,8]} /><meshStandardMaterial color="#176d45" roughness={.85} /></mesh>
+    <mesh position={[0,1.38,1.07]}><boxGeometry args={[1.12,.38,.08]} /><meshStandardMaterial color="#178d59" /></mesh>
+    <Beam from={[-.78,.36,.76]} to={[.78,.36,.76]} radius={.035} color="#41443f"/>
   </group>;
 }
 function VehicleLights({ night, width, frontZ }: { night: boolean; width: number; frontZ: number }) {
@@ -64,17 +140,92 @@ function VehicleLights({ night, width, frontZ }: { night: boolean; width: number
 function VehicleModel({ type, night = false }: { type: Vehicle; night?: boolean }) {
   let body: React.ReactNode;
   let dimensions = { width: 1.2, frontZ: -1.2 };
-  if (type === 'rickshaw') { body=<RickshawModel />; dimensions={width:1.05,frontZ:-.72}; }
-  else if (type === 'cng') { body=<CngModel />; dimensions={width:1.15,frontZ:-1.29}; }
-  else if (type === 'motorbike') { body=<group><mesh position={[0,.65,0]}><boxGeometry args={[.48,.5,1.1]} /><meshStandardMaterial color="#c44c32" /></mesh><mesh position={[0,1,-.15]}><sphereGeometry args={[.28,10,8]} /><meshStandardMaterial color="#252824" /></mesh><mesh position={[0,1.02,-.55]}><cylinderGeometry args={[.025,.025,.88,8]} /><meshStandardMaterial color="#d2bd8d" /></mesh>{[-.52,.52].map((z)=><mesh key={z} position={[0,.3,z]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[.28,.28,.1,12]} /><meshStandardMaterial color="#242724" /></mesh>)}</group>; dimensions={width:.6,frontZ:-.62}; }
-  else if (type === 'bus') { body=<group><mesh position={[0,1.25,0]} castShadow><boxGeometry args={[2.1,2.2,5.8]} /><meshStandardMaterial color="#d24b36" /></mesh><mesh position={[0,2.4,-.15]}><boxGeometry args={[2.12,.25,5.85]} /><meshStandardMaterial color="#e7bd61" /></mesh>{[-1,1].flatMap(side=><Fragment key={side}><mesh position={[side*1.07,.82,0]}><boxGeometry args={[.035,.23,5.7]} /><meshStandardMaterial color="#f2cf58" /></mesh>{[-1.7,-.6,.6,1.7].map(z=><mesh key={`${side}-${z}`} position={[side*1.06,1.65,z]}><boxGeometry args={[.03,.55,.68]} /><meshStandardMaterial color="#9ec0b6" /></mesh>)}</Fragment>)}<mesh position={[0,1.76,-2.91]}><boxGeometry args={[1.55,.78,.035]} /><meshStandardMaterial color="#8fb3b1" /></mesh></group>; dimensions={width:1.55,frontZ:-3.02}; }
-  else { body=<group><mesh position={[0,.72,0]} castShadow><boxGeometry args={[1.75,1.1,4]} /><meshStandardMaterial color="#d6a344" /></mesh><mesh position={[0,1.42,-.2]}><boxGeometry args={[1.68,.38,2.4]} /><meshStandardMaterial color="#8cb5a9" /></mesh><mesh position={[0,1.82,-.2]}><boxGeometry args={[1.95,.08,2.8]} /><meshStandardMaterial color="#513f2e" /></mesh>{[-.8,.8].map(x=><mesh key={x} position={[x,2.02,-.2]}><boxGeometry args={[.06,.38,2.8]} /><meshStandardMaterial color="#513f2e" /></mesh>)}{[-.8,.8].map(x=><mesh key={x} position={[x,.3,0]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[.25,.25,.12,10]} /><meshStandardMaterial color="#282824" /></mesh>)}</group>; dimensions={width:1.25,frontZ:-2.05}; }
+  if (type === 'rickshaw') { body=<RickshawModel />; dimensions={width:1.9,frontZ:-1.48}; }
+  else if (type === 'cng') { body=<CngModel />; dimensions={width:1.95,frontZ:-1.2}; }
+  else if (type === 'motorbike') { body=<MotorbikeModel />; dimensions={width:.85,frontZ:-1.05}; }
+  else if (type === 'bus') { body=<LocalBusModel />; dimensions={width:2.4,frontZ:-3.05}; }
+  else { body=<LegunaModel />; dimensions={width:2.1,frontZ:-2.0}; }
   return <group>{body}<VehicleLights night={night} {...dimensions} /></group>;
 }
+function MotorbikeModel() {
+  return <group>
+    <Wheel position={[0,.34,-.92]} radius={.34} width={.12} steerable />
+    <Wheel position={[0,.34,.88]} radius={.34} width={.13} />
+    {/* Red sculpted tank and long dark saddle */}
+    <mesh position={[0,.93,-.12]} scale={[.46,.4,.66]}><sphereGeometry args={[1,12,9]} /><meshStandardMaterial map={motorbikePaintTexture} roughness={.38} metalness={.2} /></mesh>
+    <mesh position={[0,1.05,.48]} rotation={[.1,0,0]}><capsuleGeometry args={[.22,.72,4,10]} /><meshStandardMaterial color="#202322" roughness={.86} /></mesh>
+    <Beam from={[-.28,1.2,.64]} to={[-.28,1.33,1.06]} radius={.025} color="#b7b9b2"/><Beam from={[-.28,1.33,1.06]} to={[.28,1.33,1.06]} radius={.025} color="#b7b9b2"/><Beam from={[.28,1.33,1.06]} to={[.28,1.2,.64]} radius={.025} color="#b7b9b2"/>
+    {/* Frame, engine, rear swingarm and polished exhaust */}
+    <Beam from={[0,.42,-.92]} to={[0,.85,-.15]} radius={.045} color="#393e3a"/><Beam from={[0,.85,-.15]} to={[0,.42,.88]} radius={.05} color="#4d534d"/>
+    <mesh position={[0,.6,.06]}><boxGeometry args={[.4,.44,.52]} /><meshStandardMaterial color="#777873" metalness={.7} roughness={.36} /></mesh>
+    <Beam from={[.27,.42,.5]} to={[.32,.34,1.02]} radius={.055} color="#6e716e"/><Beam from={[.32,.34,1.02]} to={[.32,.35,.2]} radius={.055} color="#6e716e"/>
+    <Beam from={[.31,.36,.34]} to={[.36,.36,1.0]} radius={.065} color="#b8b7ad"/>
+    {/* Telescopic fork, chrome round headlight, handlebars and twin mirrors */}
+    <Beam from={[-.16,.38,-.92]} to={[-.25,1.18,-.78]} radius={.045} color="#bfc1ba"/><Beam from={[.16,.38,-.92]} to={[.25,1.18,-.78]} radius={.045} color="#bfc1ba"/>
+    <mesh position={[0,1.12,-.79]}><sphereGeometry args={[.22,12,10]} /><meshStandardMaterial color="#f2d991" emissive="#ffdc83" emissiveIntensity={.3} metalness={.25} /></mesh>
+    <Beam from={[-.52,1.2,-.78]} to={[.52,1.2,-.78]} radius={.035} color="#343936"/>
+    {[-.55,.55].map(x=><group key={x}><Beam from={[x,1.22,-.78]} to={[x*1.22,1.55,-.68]} radius={.025} color="#282b29"/><mesh position={[x*1.22,1.61,-.68]}><sphereGeometry args={[.12,10,7]} /><meshStandardMaterial color="#737975" metalness={.68} roughness={.28} /></mesh></group>)}
+    <mesh position={[0,.54,-.94]}><sphereGeometry args={[.33,10,6]} /><meshStandardMaterial color="#b91f28" /></mesh>
+    <mesh position={[0,1.4,.98]}><boxGeometry args={[.08,.12,.28]} /><meshStandardMaterial color="#b5b7b0" metalness={.6} /></mesh>
+  </group>;
+}
+function LegunaModel() {
+  const cabGeometry=useMemo(()=>new RoundedBoxGeometry(1.66,1.48,1.65,3,.12),[]);
+  return <group>
+    {[-.9,.9].flatMap(x=>[-1.42,1.25].map(z=><Fragment key={`${x}-${z}`}><Wheel position={[x,.35,z]} radius={.35} width={.18} spokes={false} steerable={z<0} /><WheelArch position={[x*1.13,.35,z]} radius={.36} color="#d2b43e" /></Fragment>))}
+    {/* Mini-truck front cab with blue paint, yellow livery and raked glass */}
+    <mesh geometry={cabGeometry} position={[0,.89,-1.02]} castShadow><meshStandardMaterial map={legunaPaintTexture} roughness={.48} /></mesh>
+    <mesh position={[0,1.57,-1.57]} rotation={[-.15,0,0]}><boxGeometry args={[1.36,.62,.045]} /><meshStandardMaterial color="#9bc9d4" transparent opacity={.76} roughness={.2} /></mesh>
+    <mesh position={[0,.49,-1.84]}><boxGeometry args={[1.66,.18,.14]} /><meshStandardMaterial color="#dfbd41" /></mesh>
+    <mesh position={[0,.77,-1.89]}><boxGeometry args={[.52,.15,.06]} /><meshStandardMaterial color="#1c3137" /></mesh>
+    {[-.57,.57].map(x=><mesh key={x} position={[x,.96,-1.89]}><boxGeometry args={[.26,.2,.06]} /><meshStandardMaterial color="#f4dc91" emissive="#f7ce69" emissiveIntensity={.25} /></mesh>)}
+    <mesh position={[0,.56,-.99]}><boxGeometry args={[1.66,.12,1.66]} /><meshStandardMaterial color="#e5c13f" /></mesh>
+    {[-.86,.86].map(x=><group key={x}><Beam from={[x,.84,-1.2]} to={[x*1.2,1.6,-1.15]} radius={.03} color="#252b2a"/><mesh position={[x*1.2,1.62,-1.15]}><boxGeometry args={[.22,.12,.12]} /><meshStandardMaterial color="#272c2b" /></mesh></group>)}
+    <mesh position={[0,.76,.77]} castShadow><boxGeometry args={[1.66,.72,2.15]} /><meshStandardMaterial map={legunaPaintTexture} /></mesh>
+    <mesh position={[0,.45,.77]}><boxGeometry args={[1.7,.16,2.2]} /><meshStandardMaterial color="#ebc438" /></mesh>
+    {[-.82,.82].map(x=><group key={x}>{[.18,1.34].map(z=><Beam key={z} from={[x,.46,z]} to={[x,1.22,z]} radius={.04} color="#d6d5c9"/>)}<Beam from={[x,1.1,-.25]} to={[x,1.1,1.75]} radius={.035} color="#d6d5c9"/></group>)}
+    {/* Inward-facing passenger benches, rear step, tarp bow and rack */}
+    <mesh position={[-.34,1.04,.7]}><boxGeometry args={[.52,.15,1.5]} /><meshStandardMaterial color="#805536" /></mesh>
+    <mesh position={[.34,1.04,.7]}><boxGeometry args={[.52,.15,1.5]} /><meshStandardMaterial color="#805536" /></mesh>
+    <mesh position={[0,.32,1.92]}><boxGeometry args={[1.55,.12,.35]} /><meshStandardMaterial color="#bbb9ae" metalness={.5} /></mesh>
+    {[-.78,.78].map(x=><Beam key={x} from={[x,1.18,-.15]} to={[x,2.34,.2]} radius={.035} color="#686962"/>)}
+    <mesh position={[0,2.28,.62]} scale={[.93,.3,1.27]}><sphereGeometry args={[1,12,8]} /><meshStandardMaterial color="#35393a" roughness={.9} /></mesh>
+    <mesh position={[0,2.65,-1.0]}><boxGeometry args={[1.52,.055,1.15]} /><meshStandardMaterial color="#333a3b" metalness={.5} /></mesh>
+    {[-.7,.7].map(x=><Beam key={x} from={[x,2.65,-1.52]} to={[x,2.65,-.48]} radius={.025} color="#303739"/>)}
+    {[-.5,0,.5].map(z=><Beam key={z} from={[-.72,2.65,z-1]} to={[.72,2.65,z-1]} radius={.022} color="#303739"/>)}
+  </group>;
+}
+function LocalBusModel() {
+  const bodyGeometry=useMemo(()=>new RoundedBoxGeometry(2.15,2.35,5.9,3,.16),[]);
+  return <group>
+    {[-1.1,1.1].flatMap(x=>[-2.05,2.05].map(z=><Fragment key={`${x}-${z}`}><Wheel position={[x,.39,z]} radius={.39} width={.22} spokes={false} steerable={z<0} /><WheelArch position={[x*1.04,.39,z]} radius={.4} color="#176f6d" /></Fragment>))}
+    {/* Tall cream city coach, bevel-like stepped roof and teal/red/yellow side stripes */}
+    <mesh geometry={bodyGeometry} position={[0,1.46,0]} castShadow><meshStandardMaterial map={busLiveryTexture} roughness={.55} /></mesh>
+    <mesh position={[0,2.61,0]}><boxGeometry args={[2.02,.08,5.66]} /><meshStandardMaterial color="#f0ece0" /></mesh>
+    {[-1,1].flatMap(side=><Fragment key={side}><mesh position={[side*1.085,.77,0]}><boxGeometry args={[.035,.2,5.72]} /><meshStandardMaterial color="#188e84" /></mesh><mesh position={[side*1.086,.58,0]}><boxGeometry args={[.035,.09,5.72]} /><meshStandardMaterial color="#c83d40" /></mesh><mesh position={[side*1.087,.48,0]}><boxGeometry args={[.035,.055,5.72]} /><meshStandardMaterial color="#e6bd42" /></mesh>{[-1.55,-.54,.48,1.5].map(z=><group key={`${side}-${z}`}><mesh position={[side*1.1,1.68,z]}><boxGeometry args={[.045,.76,.82]} /><meshStandardMaterial color="#263d40" /></mesh><mesh position={[side*1.125,1.68,z]}><boxGeometry args={[.025,.67,.73]} /><meshStandardMaterial color="#8fb8b4" transparent opacity={.68} roughness={.2} /></mesh></group>)}</Fragment>)}
+    {/* Front windshield, destination board, grille, bumper and recessed lamps */}
+    <mesh position={[0,1.87,-2.97]} rotation={[-.08,0,0]}><boxGeometry args={[1.82,.94,.045]} /><meshStandardMaterial color="#9ec1c0" transparent opacity={.76} roughness={.2} /></mesh>
+    <mesh position={[0,2.47,-2.98]}><boxGeometry args={[1.82,.28,.09]} /><meshStandardMaterial color="#087c74" emissive="#16a49b" emissiveIntensity={.22} /></mesh>
+    <mesh position={[0,1.02,-3.0]}><boxGeometry args={[.76,.35,.08]} /><meshStandardMaterial color="#323b39" /></mesh>
+    {[-.28,-.1,.1,.28].map(x=><mesh key={x} position={[x,1.02,-3.055]}><boxGeometry args={[.035,.27,.025]} /><meshStandardMaterial color="#a3aaa0" /></mesh>)}
+    {[-.77,.77].map(x=><group key={x}><mesh position={[x,.94,-3.02]}><boxGeometry args={[.26,.2,.08]} /><meshStandardMaterial color="#292e2b" /></mesh><mesh position={[x,.95,-3.075]}><boxGeometry args={[.17,.12,.035]} /><meshStandardMaterial color="#fff0b4" emissive="#ffcf6d" emissiveIntensity={.3} /></mesh><Beam from={[x*1.35,1.66,-2.9]} to={[x*1.4,2.6,-2.74]} radius={.04} color="#272b2b"/><mesh position={[x*1.4,2.63,-2.74]}><boxGeometry args={[.38,.11,.15]} /><meshStandardMaterial color="#262b2a" /></mesh></group>)}
+    <mesh position={[0,.43,-3.02]}><boxGeometry args={[2.12,.18,.18]} /><meshStandardMaterial color="#303835" metalness={.35} /></mesh>
+    {/* Passenger door and faint interior seat silhouettes */}
+    <mesh position={[1.09,1.36,.95]}><boxGeometry args={[.035,1.38,.88]} /><meshStandardMaterial color="#78938e" transparent opacity={.45} /></mesh>
+    {[-1.35,-.65,.05,.75,1.45].map(z=><mesh key={z} position={[0,1.18,z]}><boxGeometry args={[1.35,.27,.38]} /><meshStandardMaterial color="#75644f" /></mesh>)}
+    {/* Full roof luggage rack */}
+    <mesh position={[0,2.76,.15]}><boxGeometry args={[1.45,.045,2.7]} /><meshStandardMaterial color="#777b75" metalness={.6} /></mesh>
+    {[-.7,.7].map(x=><Beam key={x} from={[x,2.64,-1.2]} to={[x,2.94,-1.2]} radius={.028} color="#696f6d"/>)}
+    {[-.7,.7].map(x=><Beam key={`rail${x}`} from={[x,2.94,-1.2]} to={[x,2.94,1.5]} radius={.026} color="#696f6d"/>)}
+    {[-1.1,-.2,.7,1.45].map(z=><Beam key={z} from={[-.7,2.94,z]} to={[.7,2.94,z]} radius={.024} color="#696f6d"/>)}
+  </group>;
+}
 function VehicleCockpit({ type }: { type: Vehicle }) {
+  const steering=useRef<THREE.Group>(null); const motion=useContext(VehicleMotionContext);
+  useFrame((_,dt)=>{if(steering.current)steering.current.rotation.y=THREE.MathUtils.damp(steering.current.rotation.y,motion?.steering??0,10,dt);});
   if (type === 'motorbike') return <group>
-    <mesh position={[0,1.16,-.48]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[.045,.045,1.2,8]} /><meshStandardMaterial color="#252824" /></mesh>
-    {[-.55,.55].map(x=><mesh key={x} position={[x,1.14,-.48]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[.07,.07,.26,8]} /><meshStandardMaterial color="#51483a" /></mesh>)}
+    <group ref={steering}><mesh position={[0,1.16,-.48]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[.045,.045,1.2,8]} /><meshStandardMaterial color="#252824" /></mesh>
+    {[-.55,.55].map(x=><mesh key={x} position={[x,1.14,-.48]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[.07,.07,.26,8]} /><meshStandardMaterial color="#51483a" /></mesh>)}</group>
     <mesh position={[0,.9,-.38]}><boxGeometry args={[.32,.16,.22]} /><meshStandardMaterial color="#353a35" /></mesh>
   </group>;
   const bus = type === 'bus'; const wide = type === 'leguna' || bus;
@@ -87,9 +238,9 @@ function VehicleCockpit({ type }: { type: Vehicle }) {
   </group>;
 }
 function Traffic({ type, lane, seed, playerPosition, onCrash, night }: { type: Vehicle; lane: number; seed: number; playerPosition: [number,number,number]; onCrash: () => void; night: boolean }) {
-  const ref = useRef<THREE.Group>(null); const lastCrash = useRef(0);
-  useFrame((_, dt) => { if (!ref.current) return; ref.current.position.x += dt * (type === 'bus' ? 1.7 : type === 'motorbike' ? 4.6 : 2.8); if (ref.current.position.x > 34) ref.current.position.x = -34; if (Math.abs(ref.current.position.x - playerPosition[0]) < 1.8 && Math.abs(lane - playerPosition[2]) < 1.6 && performance.now() - lastCrash.current > 5000) { lastCrash.current = performance.now(); onCrash(); } });
-  return <group ref={ref} position={[-33 + seed * 9, 0, lane]}><VehicleModel type={type} night={night}/><Html position={[0,2.7,0]} center distanceFactor={16}><div className="npc-label">{type === 'leguna' ? 'লেগুনা' : type === 'bus' ? 'লোকাল বাস' : type.toUpperCase()}</div></Html></group>;
+  const ref = useRef<THREE.Group>(null); const lastCrash = useRef(0); const motion=useRef<VehicleMotion>({speed:0,steering:0});
+  useFrame((_, dt) => { if (!ref.current) return; motion.current.speed=type === 'bus' ? 1.7 : type === 'motorbike' ? 4.6 : 2.8; ref.current.position.x += dt * motion.current.speed; if (ref.current.position.x > 34) ref.current.position.x = -34; if (Math.abs(ref.current.position.x - playerPosition[0]) < 1.8 && Math.abs(lane - playerPosition[2]) < 1.6 && performance.now() - lastCrash.current > 5000) { lastCrash.current = performance.now(); onCrash(); } });
+  return <group ref={ref} position={[-33 + seed * 9, 0, lane]}><VehicleMotionContext.Provider value={motion.current}><VehicleModel type={type} night={night}/></VehicleMotionContext.Provider><Html position={[0,2.7,0]} center distanceFactor={16}><div className="npc-label">{type === 'leguna' ? 'লেগুনা' : type === 'bus' ? 'লোকাল বাস' : type.toUpperCase()}</div></Html></group>;
 }
 function Pedestrian({ index, hp, hits, hostile, playerPosition, onHit, onRetaliate }: { index: number; hp: number; hits: number; hostile: boolean; playerPosition: [number,number,number]; onHit: () => void; onRetaliate: () => void }) {
   const ref=useRef<THREE.Group>(null); const home=useMemo(()=>new THREE.Vector3(-8+index*8,0,index%2?2.6:-2.6),[index]); const hitAt=useRef(0); const lastHit=useRef(hits); const lastRetaliation=useRef(0);
@@ -105,7 +256,7 @@ function World({ position, setPosition, vehicle, onDistrict, honk, onCombat, onD
   const player = useRef<THREE.Group>(null);
   const car = useRef<THREE.Group>(null);
   const { camera, gl } = useThree();
-  const controls = useRef({ yaw: 0, pitch: 0.28, keys: new Set<string>(), dragging: false, lastX: 0, lastY: 0, speed: 0 });
+  const controls = useRef({ yaw: 0, pitch: 0.28, keys: new Set<string>(), dragging: false, lastX: 0, lastY: 0, speed: 0, steering: 0 });
   const previousVehicle = useRef<Vehicle | null>(vehicle);
   const attackArm = useRef<THREE.Group>(null);
   const attackAt = useRef(0);
@@ -146,6 +297,7 @@ function World({ position, setPosition, vehicle, onDistrict, honk, onCombat, onD
     if (active) {
       const forward = Number(c.keys.has('KeyW') || c.keys.has('ArrowUp')) - Number(c.keys.has('KeyS') || c.keys.has('ArrowDown'));
       const side = Number(c.keys.has('KeyD') || c.keys.has('ArrowRight')) - Number(c.keys.has('KeyA') || c.keys.has('ArrowLeft'));
+      c.steering = THREE.MathUtils.damp(c.steering, vehicle ? side * .38 : 0, 12, delta);
       const maxSpeed = vehicle === 'motorbike' ? 12 : vehicle === 'bus' ? 5 : vehicle === 'leguna' ? 7 : vehicle ? 8 : 5;
       const acceleration = vehicle === 'bus' ? 3 : vehicle === 'motorbike' ? 11 : 7;
       c.speed = THREE.MathUtils.damp(c.speed, forward * maxSpeed, acceleration, delta);
@@ -229,7 +381,7 @@ function World({ position, setPosition, vehicle, onDistrict, honk, onCombat, onD
       {!vehicle && cameraMode==='third' && <><mesh rotation={[-Math.PI/2,0,0]} position={[0,.025,0]}><circleGeometry args={[.55,18]} /><meshBasicMaterial color="#26302b" transparent opacity={.25} depthWrite={false} /></mesh><mesh position={[0, 0.92, 0]} castShadow><capsuleGeometry args={[0.32, 0.65, 3, 8]} /><meshStandardMaterial color="#b65036" /></mesh><mesh position={[0, 1.57, 0]} castShadow><sphereGeometry args={[0.25, 10, 8]} /><meshStandardMaterial color="#be895e" /></mesh><mesh position={[0, 1.85, 0]}><cylinderGeometry args={[0.27,0.28,0.12,8]} /><meshStandardMaterial color="#252b25" /></mesh><group ref={attackArm} position={[.28,1.08,-.08]}><mesh rotation={[0,0,-.5]}><capsuleGeometry args={[.1,.42,2,6]} /><meshStandardMaterial color="#c4865e" /></mesh></group></>}
       {!vehicle && cameraMode==='first' && <><group ref={attackArm} position={[.34,1.28,-.34]}><mesh rotation={[0,0,-.48]}><capsuleGeometry args={[.105,.48,2,7]} /><meshStandardMaterial color="#c4865e" /></mesh></group><group position={[-.34,1.28,-.34]}><mesh rotation={[0,0,.48]}><capsuleGeometry args={[.105,.48,2,7]} /><meshStandardMaterial color="#c4865e" /></mesh></group></>}
     </group>
-    <group ref={car} position={[position[0] + 3,0,position[2] + 2]} visible={!!vehicle}>{vehicle && <group visible={cameraMode==='third'}><VehicleModel type={vehicle} night={timeOfDay==='night'} /></group>}{vehicle && <group visible={cameraMode==='first'}><VehicleCockpit type={vehicle} /></group>}</group>
+    <group ref={car} position={[position[0] + 3,0,position[2] + 2]} visible={!!vehicle}>{vehicle && <group visible={cameraMode==='third'}><VehicleMotionContext.Provider value={controls.current}><VehicleModel type={vehicle} night={timeOfDay==='night'} /></VehicleMotionContext.Provider></group>}{vehicle && <group visible={cameraMode==='first'}><VehicleMotionContext.Provider value={controls.current}><VehicleCockpit type={vehicle} /></VehicleMotionContext.Provider></group>}</group>
   </>;
 }
 function App() {
