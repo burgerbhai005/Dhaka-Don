@@ -189,6 +189,107 @@ function CngModel() {
     <Beam from={[-.78,.36,.76]} to={[.78,.36,.76]} radius={.035} color="#41443f"/>
   </group>;
 }
+function PuranShop({id,position,rotationY=0,label,color,onBounds}:{id:string;position:[number,number,number];rotationY?:number;label:string;color:string;onBounds:(id:string,bounds:THREE.Box3|null)=>void}) {
+  const width=5.2,height=4.35,depth=2.7;
+  return <group position={[position[0],position[1]+.14,position[2]]} rotation={[0,rotationY,0]}>
+    <mesh position={[0,height/2,0]} castShadow><boxGeometry args={[width,height,depth]}/><meshStandardMaterial color={color} roughness={.92}/></mesh>
+    <mesh position={[0,.32,depth/2+.025]}><boxGeometry args={[1.65,.62,.06]}/><meshStandardMaterial color="#273c38"/></mesh>
+    <mesh position={[-1.65,2.05,depth/2+.03]}><boxGeometry args={[1.1,1.15,.06]}/><meshStandardMaterial color="#6d9991" roughness={.32}/></mesh>
+    <mesh position={[1.65,2.05,depth/2+.03]}><boxGeometry args={[1.1,1.15,.06]}/><meshStandardMaterial color="#6d9991" roughness={.32}/></mesh>
+    <mesh position={[0,3.24,depth/2+.08]}><boxGeometry args={[4.7,.65,.16]}/><meshStandardMaterial color="#315344"/></mesh>
+    <Html position={[0,3.25,depth/2+.18]} center distanceFactor={11}><div className="shop-sign">{label}<small>পুরান ঢাকা · OPEN</small></div></Html>
+    <mesh position={[0,height+.12,0]}><boxGeometry args={[width+.25,.24,depth+.2]}/><meshStandardMaterial color="#8d7661"/></mesh>
+    <CollisionVolume id={id} position={[0,(height+.25)/2,.1]} size={[width+.35,height+.25,depth+.4]} onBounds={onBounds}/>
+  </group>;
+}
+function PuranResidence({id,position,width=5.6,depth=4.6,height=10,color='#9e5d4c',onBounds}:{id:string;position:[number,number,number];width?:number;depth?:number;height?:number;color?:string;onBounds:(id:string,bounds:THREE.Box3|null)=>void}) {
+  const floors=Math.max(2,Math.round(height/3));
+  return <group position={position}>
+    <mesh position={[0,height/2,0]} castShadow receiveShadow><boxGeometry args={[width,height,depth]}/><meshStandardMaterial color={color} roughness={.94}/></mesh>
+    {Array.from({length:floors},(_,floor)=><Fragment key={floor}>
+      <mesh position={[0,.72+floor*2.9,depth/2+.12]}><boxGeometry args={[width+.28,.14,.46]}/><meshStandardMaterial color="#776254"/></mesh>
+      {[-1,1].map(side=><mesh key={side} position={[side*width*.26,.72+floor*2.9,depth/2+.38]}><boxGeometry args={[.08,.65,.08]}/><meshStandardMaterial color="#343936"/></mesh>)}
+      {[-1,1].map(side=><mesh key={`window-${side}`} position={[side*width*.22,1.75+floor*2.9,depth/2+.035]}><boxGeometry args={[.72,1.05,.06]}/><meshStandardMaterial color="#354745"/></mesh>)}
+    </Fragment>)}
+    {[-1,1].map(side=><mesh key={`parapet-${side}`} position={[side*(width/2-.08),height+.32,0]}><boxGeometry args={[.16,.64,depth]}/><meshStandardMaterial color="#a36b57"/></mesh>)}
+    <mesh position={[0,height+.3,0]}><boxGeometry args={[width,.16,depth]}/><meshStandardMaterial color="#c08b6d"/></mesh>
+    <mesh position={[width*.28,height+1.25,-depth*.18]}><cylinderGeometry args={[.52,.58,1.9,10]}/><meshStandardMaterial color="#597b85" metalness={.08} roughness={.78}/></mesh>
+    <CollisionVolume id={id} position={[0,(height+2.2)/2,.3]} size={[width+.35,height+2.2,depth+1.2]} onBounds={onBounds}/>
+  </group>;
+}
+function PuranLandmark({kind,position,id,onBounds}:{kind:'mosque'|'temple';position:[number,number,number];id:string;onBounds:(id:string,bounds:THREE.Box3|null)=>void}) {
+  const mosque=kind==='mosque',wall=mosque?'#c9d6c4':'#c98a70',roof=mosque?'#6a9a87':'#a44e3a';
+  const [x,_,z]=position;
+  return <group>
+    <mesh position={[x,.035,z]} receiveShadow><boxGeometry args={[12,.07,9]}/><meshStandardMaterial color={mosque?'#c9c0a8':'#bda98e'} roughness={.96}/></mesh>
+    {[-1,1].map(side=><Fragment key={`side-${side}`}><mesh position={[x+side*5.85,.48,z]}><boxGeometry args={[.3,.92,9]}/><meshStandardMaterial color="#a99070"/></mesh><CollisionVolume id={`${id}-wall-${side}`} position={[x+side*5.85,.48,z]} size={[.3,.92,9]} onBounds={onBounds}/></Fragment>)}
+    <mesh position={[x,.48,z-4.35]}><boxGeometry args={[12,.92,.3]}/><meshStandardMaterial color="#a99070"/></mesh><CollisionVolume id={`${id}-backwall`} position={[x,.48,z-4.35]} size={[12,.92,.3]} onBounds={onBounds}/>
+    {[-1,1].map(side=><Fragment key={`gate-${side}`}><mesh position={[x+side*4.65,.48,z+4.35]}><boxGeometry args={[2.7,.92,.3]}/><meshStandardMaterial color="#a99070"/></mesh><CollisionVolume id={`${id}-gatewall-${side}`} position={[x+side*4.65,.48,z+4.35]} size={[2.7,.92,.3]} onBounds={onBounds}/></Fragment>)}
+    {[-1,1].map(side=><Fragment key={`gatepost-${side}`}><mesh position={[x+side*5.6,1.35,z+4.35]} castShadow><boxGeometry args={[.52,1.75,.52]}/><meshStandardMaterial color={roof}/></mesh><CollisionVolume id={`${id}-gatepost-${side}`} position={[x+side*5.6,1.35,z+4.35]} size={[.52,1.75,.52]} onBounds={onBounds}/></Fragment>)}
+    <mesh position={[x,2.22,z+4.35]}><boxGeometry args={[3.6,.24,.42]}/><meshStandardMaterial color={roof}/></mesh>
+    {mosque?<group>
+      <mesh position={[x,2.5,z-6.8]} castShadow><boxGeometry args={[7,4.2,3.6]}/><meshStandardMaterial color={wall} roughness={.88}/></mesh>
+      <mesh position={[x,4.85,z-6.8]}><sphereGeometry args={[1.85,14,10]}/><meshStandardMaterial color="#92b9a0" roughness={.75}/></mesh>
+      {[-1,1].flatMap(sx=>[-1,1].map(sz=><Fragment key={`${sx}-${sz}`}><mesh position={[x+sx*3.35,3.5,z-6.8+sz*1.2]}><cylinderGeometry args={[.3,.38,7,9]}/><meshStandardMaterial color={wall}/></mesh><mesh position={[x+sx*3.35,7.15,z-6.8+sz*1.2]}><coneGeometry args={[.48,1.1,8]}/><meshStandardMaterial color={roof}/></mesh></Fragment>))}
+      <mesh position={[x,2.3,z-5.9]}><boxGeometry args={[1.4,2.6,.08]}/><meshStandardMaterial color="#425d54"/></mesh>
+      <CollisionVolume id={`${id}-building`} position={[x,4,z-6.8]} size={[8,8,4.5]} onBounds={onBounds}/>
+    </group>:<group>
+      <mesh position={[x,2.4,z-6.8]} castShadow><boxGeometry args={[6.4,4.1,3.6]}/><meshStandardMaterial color="#d6a184" roughness={.9}/></mesh>
+      <mesh position={[x,5.4,z-6.8]}><coneGeometry args={[2.1,3.4,8]}/><meshStandardMaterial color="#ad583e"/></mesh>
+      <mesh position={[x,7.85,z-6.8]}><coneGeometry args={[.9,2,8]}/><meshStandardMaterial color="#c07857"/></mesh>
+      <mesh position={[x,2.2,z-5.9]}><torusGeometry args={[.72,.12,8,16,Math.PI]}/><meshStandardMaterial color="#773e32"/></mesh>
+      <CollisionVolume id={`${id}-building`} position={[x,4.5,z-6.8]} size={[7,9,5]} onBounds={onBounds}/>
+      <group position={[x+4,0,z+.6]}><mesh position={[0,1.25,0]}><cylinderGeometry args={[.18,.3,2.5,7]}/><meshStandardMaterial color="#78563b"/></mesh><mesh position={[0,3.2,0]}><icosahedronGeometry args={[1.65,1]}/><meshStandardMaterial color="#3f8050" flatShading/></mesh><CollisionVolume id={`${id}-tree`} position={[0,2.4,0]} size={[3.5,4.8,3.5]} onBounds={onBounds}/></group>
+    </group>}
+    <mesh position={[x,1.72,z+4.58]}><boxGeometry args={[3.7,.8,.12]}/><meshStandardMaterial color={roof}/></mesh><Html position={[x,1.72,z+4.68]} center distanceFactor={13}><div className="shop-sign">{mosque?'মসজিদ':'মন্দির'}<small>{mosque?'MOSQUE':'TEMPLE'} · PURAN DHAKA</small></div></Html>
+  </group>;
+}
+function PuranDhakaDistrict({night,onBounds}:{night:boolean;onBounds:(id:string,bounds:THREE.Box3|null)=>void}) {
+  const localShopRows=[
+    ...[-16,-9].map((x,j)=>({id:`puran-main-n-${j}`,p:[x,0,-10.5] as [number,number,number],r:0})),
+    ...[-46,-40,-34,-16].map((x,j)=>({id:`puran-main-s-${j}`,p:[x,0,10.5] as [number,number,number],r:Math.PI})),
+    ...[-14,-37].flatMap((z,j)=>[{id:`puran-goli-w-${j}`,p:[-35.8,0,z] as [number,number,number],r:Math.PI/2},{id:`puran-goli-e-${j}`,p:[-28.2,0,z] as [number,number,number],r:-Math.PI/2}]),
+    {id:'puran-cross-south-shop',p:[-25,0,-21] as [number,number,number],r:Math.PI},
+    ...[-46,-39,-32,-25,-18].map((x,j)=>({id:`puran-ring-shop-${j}`,p:[x,0,-58] as [number,number,number],r:0})),
+  ];
+  const homes:[string,[number,number,number],number,number,number,string][]=[
+    ['puran-home-sw-a',[-49,0,-19],5.7,4.6,9.8,'#9b5948'],['puran-home-sw-b',[-43,0,-19],5.4,4.5,12,'#aa6551'],
+    ['puran-home-sw-d',[-37.5,0,-19],5,4.4,11.5,'#a25e4a'],
+    ['puran-home-nw-a',[-50.7,0,-32],2.5,4.3,9,'#b26f54'],['puran-home-ne-a',[-12.2,0,-32],2.5,4.3,10,'#a55d49'],
+    ['puran-home-se-a',[-22,0,-15],5.4,4.5,11,'#9e5948'],['puran-home-se-b',[-17,0,-19],5.4,4.5,13,'#ad6b55'],
+    ['puran-home-se-c',[-14,0,-19],4.8,4.3,9.5,'#985642'],
+  ];
+  return <group>
+    {/* Outer four-lane arterial ring around the Puran quarter; southern leg is the existing boulevard */}
+    <mesh position={[-31.5,-.06,-48]} receiveShadow><boxGeometry args={[53,.12,12]}/><meshStandardMaterial map={asphaltTexture} roughness={.96} metalness={0}/></mesh>
+    <mesh position={[-58,-.06,-24]} receiveShadow><boxGeometry args={[12,.12,48]}/><meshStandardMaterial map={asphaltTexture} roughness={.96} metalness={0}/></mesh>
+    <mesh position={[-5,-.06,-24]} receiveShadow><boxGeometry args={[12,.12,48]}/><meshStandardMaterial map={asphaltTexture} roughness={.96} metalness={0}/></mesh>
+    {[-1,1].map(side=><Fragment key={`north-walk-${side}`}><mesh position={[-31.5,0,-48+side*7]} receiveShadow><boxGeometry args={[53,.28,2.2]}/><meshStandardMaterial color="#a9a293" roughness={.94}/></mesh><mesh position={[-58+side*7,0,-24]} receiveShadow><boxGeometry args={[2.2,.28,48]}/><meshStandardMaterial color="#a9a293" roughness={.94}/></mesh><mesh position={[-5+side*7,0,-24]} receiveShadow><boxGeometry args={[2.2,.28,48]}/><meshStandardMaterial color="#a9a293" roughness={.94}/></mesh></Fragment>)}
+    {[-51,-48,-45].map((z,i)=>Array.from({length:10},(_,j)=><mesh key={`outer-h-${i}-${j}`} position={[-56+j*5.4,-.002,z]}><boxGeometry args={[2.4,.02,.12]}/><meshStandardMaterial color="#e7dfc9"/></mesh>))}
+    {[-61,-58,-55,-8,-5,-2].map((x,i)=>Array.from({length:8},(_,j)=><mesh key={`outer-v-${i}-${j}`} position={[x,-.002,-45+j*5.7]}><boxGeometry args={[.12,.02,2.5]}/><meshStandardMaterial color="#e7dfc9"/></mesh>))}
+    {/* Two-lane brick-worn goli grid, connected to the arterial through the named gate */}
+    <mesh position={[-32,-.035,-26]} receiveShadow><boxGeometry args={[4.8,.07,40]}/><meshStandardMaterial map={asphaltTexture} color="#918574" roughness={.97} metalness={0}/></mesh>
+    <mesh position={[-32,-.035,-25]} receiveShadow><boxGeometry args={[44,.07,4.8]}/><meshStandardMaterial map={asphaltTexture} color="#918574" roughness={.97} metalness={0}/></mesh>
+    {[-34.55,-29.45].map(x=><mesh key={x} position={[x,.065,-26]}><boxGeometry args={[.16,.13,38]}/><meshStandardMaterial color="#b7aa93" roughness={.95}/></mesh>)}
+    {[-27.55,-22.45].map(z=><mesh key={z} position={[-32,.065,z]}><boxGeometry args={[44,.13,.16]}/><meshStandardMaterial color="#b7aa93" roughness={.95}/></mesh>)}
+    {/* Puran Dhaka arched entry gate, clear 6.4 m opening and low mounted nameplate */}
+    <mesh position={[-35.7,1.75,-8.8]} castShadow><boxGeometry args={[.9,3.5,1]}/><meshStandardMaterial color="#9b674d"/></mesh><CollisionVolume id="puran-gate-left" position={[-35.7,1.75,-8.8]} size={[.9,3.5,1]} onBounds={onBounds}/>
+    <mesh position={[-28.3,1.75,-8.8]} castShadow><boxGeometry args={[.9,3.5,1]}/><meshStandardMaterial color="#9b674d"/></mesh><CollisionVolume id="puran-gate-right" position={[-28.3,1.75,-8.8]} size={[.9,3.5,1]} onBounds={onBounds}/>
+    <mesh position={[-32,1.2,-8.8]}><torusGeometry args={[3.25,.28,10,24,Math.PI]}/><meshStandardMaterial color="#a96e50"/></mesh>
+    <Html position={[-32,4.22,-8.55]} center distanceFactor={12}><div className="district-sign" style={{'--sign':'#b87955'} as React.CSSProperties}><span>OLD CITY · DISTRICT 01</span><b>পুরান ঢাকা</b><small>PURAN DHAKA</small></div></Html>
+    {/* Signal poles and suspended power wires stay on the curb, outside all carriageways */}
+    {[-55,-32,-8].map((x,i)=><group key={`signal-${i}`} position={[x,0,-6.5]}><mesh position={[0,2.8,0]}><cylinderGeometry args={[.09,.13,5.6,7]}/><meshStandardMaterial color="#45463e"/></mesh><mesh position={[.36,4.6,0]}><boxGeometry args={[.65,1.05,.38]}/><meshStandardMaterial color="#30362f"/></mesh>{[0,1,2].map(n=><mesh key={n} position={[.36,4.92-n*.31,.21]}><sphereGeometry args={[.105,8,6]}/><meshStandardMaterial color={n===0?'#c34b3c':'#827f62'} emissive={n===0?'#bc332a':'#000000'} emissiveIntensity={night&&n===0?1:.05}/></mesh>)}</group>)}
+    {[-50,-42,-22,-14].map((x,i)=><group key={`wirepole-${i}`} position={[x,0,-6.5]}><mesh position={[0,4.1,0]}><cylinderGeometry args={[.1,.15,8.2,7]}/><meshStandardMaterial color="#594d3d"/></mesh><mesh position={[0,8.1,0]}><boxGeometry args={[.85,.08,.12]}/><meshStandardMaterial color="#45443c"/></mesh></group>)}
+    {[-50,-34,-18].map((start,i)=>{const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(start,8.05,-6.5),new THREE.Vector3(start+8,7.35,-6.5),new THREE.Vector3(start+16,8.05,-6.5)]);return <mesh key={`sagwire-${i}`} geometry={new THREE.TubeGeometry(curve,24,.022,5,false)}><meshStandardMaterial color="#262b29"/></mesh>;})}
+    {/* Corner shops along both boulevard sidewalks; facades face the road */}
+    {localShopRows.map((shop,i)=><PuranShop key={shop.id} id={shop.id} position={shop.p} rotationY={shop.r} label={['মুদি দোকান','বিরিয়ানি','চায়ের দোকান','ফার্মেসি','দর্জি','চায়ের দোকান'][i%6]} color={['#c88459','#98745b','#bd8954','#8b9a78','#aa6252','#b47b55'][i%6]} onBounds={onBounds}/>)}
+    {/* Dense weathered red-brick 2–4 storey streets, balconies, grills, parapets and rooftop tanks */}
+    {homes.map(([id,pos,width,depth,height,color])=><PuranResidence key={id} id={id} position={pos} width={width} depth={depth} height={height} color={color} onBounds={onBounds}/>)}
+    <PuranLandmark kind="temple" id="puran-temple" position={[-43,0,-32.4]} onBounds={onBounds}/>
+    <PuranLandmark kind="mosque" id="puran-mosque" position={[-20,0,-32.4]} onBounds={onBounds}/>
+  </group>;
+}
+
 function VehicleLights({ night, width, frontZ }: { night: boolean; width: number; frontZ: number }) {
   return <group>{[-1,1].map(side=><Fragment key={side}><mesh position={[side*width/2,.82,frontZ]}><sphereGeometry args={[.13,8,6]} /><meshStandardMaterial color={night?'#fff1ba':'#b8a36a'} emissive="#ffcf70" emissiveIntensity={night?1.8:.12} /></mesh><mesh position={[side*width/2,.62,-frontZ]}><sphereGeometry args={[.09,8,6]} /><meshStandardMaterial color="#c84636" emissive="#d52d25" emissiveIntensity={night?.7:.05} /></mesh></Fragment>)}{night&&<pointLight position={[0,1,frontZ]} color="#ffd998" intensity={1.5} distance={10} decay={2} />}</group>;
 }
@@ -438,7 +539,7 @@ function World({ position, setPosition, vehicle, onDistrict, honk, onCombat, onD
         active.position.x += (forwardX * forward + rightX * side) * walkSpeed * delta;
         active.position.z += (forwardZ * forward + rightZ * side) * walkSpeed * delta;
       }
-      active.position.x = THREE.MathUtils.clamp(active.position.x, -64, 64); active.position.z = THREE.MathUtils.clamp(active.position.z, -54, 34);
+      active.position.x = THREE.MathUtils.clamp(active.position.x, -64, 64); active.position.z = THREE.MathUtils.clamp(active.position.z, -59, 34);
       for(const box of collisionBounds.current.values()){if(box.isEmpty())continue;const margin=vehicle?1.05:.42,minX=box.min.x-margin,maxX=box.max.x+margin,minZ=box.min.z-margin,maxZ=box.max.z+margin;if(active.position.x>minX&&active.position.x<maxX&&active.position.z>minZ&&active.position.z<maxZ){const exits=[{distance:active.position.x-minX,axis:'x',value:minX},{distance:maxX-active.position.x,axis:'x',value:maxX},{distance:active.position.z-minZ,axis:'z',value:minZ},{distance:maxZ-active.position.z,axis:'z',value:maxZ}].sort((a,b)=>a.distance-b.distance);if(exits[0].axis==='x')active.position.x=exits[0].value;else active.position.z=exits[0].value;}}
       const eye = active.position.clone().add(new THREE.Vector3(0, vehicle ? 1.42 : 1.62, 0));
       if (cameraMode === 'first') {
@@ -459,10 +560,10 @@ function World({ position, setPosition, vehicle, onDistrict, honk, onCombat, onD
     <Sky sunPosition={timeOfDay==='night'?[0,-8,0]:timeOfDay==='evening'?[-8,3,8]:[80,30,20]} turbidity={timeOfDay==='night'?14:8} rayleigh={timeOfDay==='night'?.5:1.3} />
     <ambientLight color={0xfff4e0} intensity={0.45} /><hemisphereLight args={[0xfff6e5,0x706050,0.65]} /><directionalLight color={0xffe0ad} position={[-12,22,14]} intensity={1.15} castShadow shadow-mapSize={[1024,1024]} />
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.14, 0]} receiveShadow onClick={(e)=>{if(e.button===0){e.stopPropagation();doCombat();}}}><planeGeometry args={[150, 120]} /><meshStandardMaterial color="#8fa78a" /></mesh>
-    {/* connected arterial road */}<mesh position={[0, -0.06, 0]} receiveShadow><boxGeometry args={[120, 0.12, 12]} /><meshStandardMaterial map={asphaltTexture} roughnessMap={roughnessTexture} roughness={0.90} metalness={0.02} /></mesh>
-    {[-1,1].map(side=><group key={`walk-${side}`}><mesh position={[0,.015,side*7.35]} receiveShadow><boxGeometry args={[120,.16,2.4]} /><meshStandardMaterial map={sidewalkTexture} roughnessMap={roughnessTexture} roughness={.94} /></mesh><mesh position={[0,.08,side*6.12]}><boxGeometry args={[120,.18,.16]} /><meshStandardMaterial color="#c4b89d" roughness={.88} /></mesh></group>)}
+    {/* connected arterial road */}<mesh position={[0, -0.06, 0]} receiveShadow><boxGeometry args={[120, 0.12, 12]} /><meshStandardMaterial map={asphaltTexture} roughnessMap={roughnessTexture} roughness={0.96} metalness={0} /></mesh>
+    {[-1,1].map(side=><group key={`walk-${side}`}><mesh position={[0,0,side*7.35]} receiveShadow><boxGeometry args={[120,.28,2.4]} /><meshStandardMaterial map={sidewalkTexture} roughnessMap={roughnessTexture} roughness={.94} /></mesh><mesh position={[0,.07,side*6.12]}><boxGeometry args={[120,.18,.16]} /><meshStandardMaterial color="#c4b89d" roughness={.88} /></mesh></group>)}
     {/* Short access streets link the boulevard to each new sidewalk plot without entering building footprints */}
-    {[-45,-15,15,45].map(x=><Fragment key={`access-${x}`}>
+    {[15,45].map(x=><Fragment key={`access-${x}`}>
       <mesh position={[x,-.025,12.5]} receiveShadow><boxGeometry args={[6,.07,12]} /><meshStandardMaterial map={asphaltTexture} roughness={.90} metalness={.02} /></mesh>
       {[-1,1].map(edge=><mesh key={edge} position={[x+edge*3.9,.035,12.5]} receiveShadow><boxGeometry args={[1.5,.12,12]} /><meshStandardMaterial map={sidewalkTexture} roughness={.9} /></mesh>)}
     </Fragment>)}
@@ -471,26 +572,27 @@ function World({ position, setPosition, vehicle, onDistrict, honk, onCombat, onD
     {Array.from({length:8},(_,i)=><mesh key={`cross-${i}`} position={[-3.2+i*.9,.012,0]}><boxGeometry args={[.42,.025,6.8]} /><meshStandardMaterial color="#e8dfc7" /></mesh>)}
     {[[ -18,-2.8,1.2,.45 ],[-5,2.7,.8,.35],[12,-2.4,1.5,.4],[27,2.3,1,.32]].map(([x,z,sx,sz],i)=><mesh key={`puddle${i}`} rotation={[-Math.PI/2,0,0]} position={[x,.006,z]} scale={[sx,sz,1]}><circleGeometry args={[1,18]} /><meshStandardMaterial color="#668682" transparent opacity={.46} metalness={.55} roughness={.16} depthWrite={false} /></mesh>)}
     {Array.from({ length: 32 }, (_, i) => <mesh key={`dash${i}`} position={[-58 + i * 3.8, 0.008, 0]}><boxGeometry args={[1.5, 0.02, 0.13]} /><meshStandardMaterial color="#e6d6a1" /></mesh>)}
+    {[-3,3].flatMap((z,side)=>Array.from({length:32},(_,i)=><mesh key={`lane-${side}-${i}`} position={[-58+i*3.8,.008,z]}><boxGeometry args={[1.5,.02,.13]}/><meshStandardMaterial color="#e6d6a1"/></mesh>))}
     {[-4.4, 4.4].map((z) => <mesh key={z} position={[0, 0, z]}><boxGeometry args={[120, 0.05, 0.18]} /><meshStandardMaterial color="#e7d4a3" /></mesh>)}
+    <PuranDhakaDistrict night={timeOfDay==='night'} onBounds={registerCollision}/>
     {districts.map((d, i) => <group key={d.name}>
-      <Html position={[d.x, 8.8, -5]} center distanceFactor={13}><div className="district-sign" style={{ '--sign': d.color } as React.CSSProperties}><span>{d.tag}</span><b>{d.bangla}</b><small>{d.name}</small></div></Html>
-      {Array.from({ length: 5 }, (_, j) => { const x=d.x-7.4+j*3.7,h=12+((j*3+i*2)%7),buildingPosition:[number,number,number]=[x,0,-23.5],width=3; if([-15,25].some(slot=>Math.abs(slot-x)<6.4))return null; return <Fragment key={`${d.name}${j}`}><Building position={buildingPosition} height={h} width={width} style={i===0?'old':i===2?'modern':'mid'} night={timeOfDay==='night'} color={[['#c27a53','#d5a16f','#957452'],['#d7ad69','#8c9b82','#b96c4c'],['#b9c6a6','#d7b879','#859d90']][i][j%3]} /><CollisionVolume id={`skyline-${i}-${j}`} position={[x,h/2,-23.5]} size={[width+.2,h+.16,2.7]} onBounds={registerCollision}/></Fragment>; })}
-      <group position={[d.x + (i - 1) * 1.4, 0, -11.5]}>
+      <group position={[d.x,0,-8.8]}><mesh position={[0,1.65,0]}><cylinderGeometry args={[.07,.1,3.3,6]}/><meshStandardMaterial color="#554638"/></mesh><mesh position={[0,3.15,0]}><boxGeometry args={[.16,3.7,.16]}/><meshStandardMaterial color="#4d4035"/></mesh><Html position={[0,3.45,.14]} center distanceFactor={13}><div className="district-sign" style={{ '--sign': d.color } as React.CSSProperties}><span>{d.tag}</span><b>{d.bangla}</b><small>{d.name}</small></div></Html></group>
+      {Array.from({ length: 5 }, (_, j) => { const x=d.x-7.4+j*3.7,h=12+((j*3+i*2)%7),buildingPosition:[number,number,number]=[x,0,-23.5],width=3; if(i===0||(i===1&&x<0)||[-15,25].some(slot=>Math.abs(slot-x)<6.4))return null; return <Fragment key={`${d.name}${j}`}><Building position={buildingPosition} height={h} width={width} style={i===0?'old':i===2?'modern':'mid'} night={timeOfDay==='night'} color={[['#c27a53','#d5a16f','#957452'],['#d7ad69','#8c9b82','#b96c4c'],['#b9c6a6','#d7b879','#859d90']][i][j%3]} /><CollisionVolume id={`skyline-${i}-${j}`} position={[x,h/2,-23.5]} size={[width+.2,h+.16,2.7]} onBounds={registerCollision}/></Fragment>; })}
+      {i!==0&&<group position={[d.x + (i - 1) * 1.4, 0, -11.5]}>
         <CollisionVolume id={`front-shop-${i}`} position={[0,1.35,0]} size={[2.8,2.8,1.6]} onBounds={registerCollision}/>
         <mesh position={[0, 1.15, 0]}><boxGeometry args={[2.3, 1.35, 1.1]} /><meshStandardMaterial color="#8b5735" /></mesh><mesh position={[0, 2.05, 0]}><boxGeometry args={[2.6, 0.25, 1.3]} /><meshStandardMaterial color="#304d3f" /></mesh>
         <mesh position={[0,2.25,.62]}><boxGeometry args={[2.35,.64,.08]} /><meshStandardMaterial map={shopTexturesList[i%shopTexturesList.length]} emissiveMap={shopTexturesList[i%shopTexturesList.length]} emissive="#fff1c4" emissiveIntensity={timeOfDay==='night'?1.35:.08} roughness={.68} /></mesh>
         <Html position={[0, 2.25, 0.72]} center distanceFactor={10}><div className="shop-sign">{['চায়ের দোকান','বিরিয়ানি হাউস','ক্যাফে আলাপন'][i]} <small>{['TONG · CHA ২০৳','BIRYANI · OPEN','CAFE · OPEN'][i]}</small></div></Html>
         {[0,1,2].map((n)=><mesh key={n} position={[-0.55+n*.55,0.7,0.61]}><cylinderGeometry args={[0.12,0.12,0.08,12]} /><meshStandardMaterial color="#d3a267" /></mesh>)}
         {i===1&&<group><mesh position={[-.86,.82,.78]}><cylinderGeometry args={[.17,.2,.24,10]} /><meshStandardMaterial color="#b8b3a2" metalness={.42} roughness={.35} /></mesh><mesh position={[-.86,1,.78]}><torusGeometry args={[.14,.025,6,12,Math.PI]} /><meshStandardMaterial color="#5c5c54" /></mesh><mesh position={[-.62,.88,.78]} rotation={[0,0,-.8]}><cylinderGeometry args={[.025,.05,.28,6]} /><meshStandardMaterial color="#aaa694" /></mesh>{[-.94,-.82,-.7].map((x,n)=><mesh key={x} position={[x,1.25+n*.12,.78]}><sphereGeometry args={[.055,6,5]} /><meshBasicMaterial color="#e8dfd0" transparent opacity={.38} /></mesh>)}{[.7,1].map(x=><group key={x} position={[x,.78,.78]}><mesh><cylinderGeometry args={[.12,.12,.23,10]} /><meshStandardMaterial color="#8ca99d" transparent opacity={.58} /></mesh><mesh position={[0,.12,0]}><cylinderGeometry args={[.12,.12,.025,10]} /><meshStandardMaterial color="#d1a46b" /></mesh></group>)}</group>}
-      </group>
+      </group>}
       {i===2&&<group><pointLight position={[35,3,-11]} color="#ffc77a" intensity={timeOfDay==='night'?1.6:timeOfDay==='evening'?.55:.12} distance={10} /><mesh position={[35,2.8,-11]}><sphereGeometry args={[.12,8,6]} /><meshStandardMaterial color="#ffe0a1" emissive="#ffbd62" emissiveIntensity={timeOfDay==='night'?2:.35} /></mesh></group>}
       {i===1&&<group position={[44,0,-11.5]}><CollisionVolume id="workshop" position={[0,1.5,0]} size={[7,3,2]} onBounds={registerCollision}/><mesh position={[0,2.45,0]}><coneGeometry args={[1.05,.28,10]} /><meshStandardMaterial color="#c64c3e" /></mesh><mesh position={[0,1.18,0]}><cylinderGeometry args={[.045,.045,2.4,6]} /><meshStandardMaterial color="#6b5139" /></mesh><mesh position={[-2,.48,.3]}><boxGeometry args={[1.5,.12,.42]} /><meshStandardMaterial color="#775538" /></mesh><mesh position={[2,.48,.3]}><boxGeometry args={[1.5,.12,.42]} /><meshStandardMaterial color="#775538" /></mesh><mesh position={[2.5,1.1,0]}><boxGeometry args={[1.4,.08,1.2]} /><meshStandardMaterial color="#77817a" metalness={.45} /></mesh><Html position={[2.5,1.6,.62]} center distanceFactor={12}><div className="shop-sign">ওয়ার্কশপ <small>BIKE · AUTO</small></div></Html></group>}
       {i===1&&[-4.4,5.4].map((offset,j)=><group key={`extra-shop-${j}`} position={[d.x+offset,0,-11.5]}><CollisionVolume id={`extra-shop-${j}`} position={[0,1.1,0]} size={[2.35,2.25,1.3]} onBounds={registerCollision}/><mesh position={[0,.86,0]}><boxGeometry args={[2.1,1.65,1.05]} /><meshStandardMaterial color={j?'#98664a':'#527d75'} /></mesh><mesh position={[0,1.82,.56]}><boxGeometry args={[2.15,.56,.06]} /><meshStandardMaterial map={j?shopSignTextures.fashion:shopSignTextures.pharmacy} emissiveMap={j?shopSignTextures.fashion:shopSignTextures.pharmacy} emissive="#fff0c3" emissiveIntensity={timeOfDay==='night'?1.3:.05} /></mesh><mesh position={[0,1.75,0]}><boxGeometry args={[2.25,.12,1.25]} /><meshStandardMaterial color={j?'#9a4c6a':'#6d8d8b'} metalness={j?.1:.35} /></mesh></group>)}
-      {i===0&&<group position={[-44,0,-11.5]}><CollisionVolume id="puran-bazaar" position={[0,1.8,0]} size={[11,3.8,2.8]} onBounds={registerCollision}/><mesh position={[-2.2,1.7,0]}><boxGeometry args={[.34,3.4,.6]} /><meshStandardMaterial color="#9b6a42" /></mesh><mesh position={[2.2,1.7,0]}><boxGeometry args={[.34,3.4,.6]} /><meshStandardMaterial color="#9b6a42" /></mesh><mesh position={[0,3.35,0]}><boxGeometry args={[4.8,.48,.72]} /><meshStandardMaterial color="#a84637" /></mesh><Html position={[0,3.38,.42]} center distanceFactor={11}><div className="shop-sign">চকবাজার <small>OLD DHAKA</small></div></Html>{[-1,1].map(side=><group key={side} position={[side*3,0,-1]}><mesh position={[0,2.2,0]}><boxGeometry args={[2.7,.16,1.1]} /><meshStandardMaterial color={side<0?'#bd4c3d':'#d6aa4c'} /></mesh>{[-.8,-.3,.2,.7].map((x,n)=><mesh key={x} position={[x,2.2,.56]}><boxGeometry args={[.42,.17,.035]} /><meshStandardMaterial color={n%2?'#f0dbab':'#337b5c'} /></mesh>)}</group>)}</group>}
     </group>)}
     {/* Expansion plots: original-color landmarks and larger street frontages */}
     {Array.from({length:8},(_,i)=>{
-      const envLayout:[number,number][]=[[-35,14],[-25,27],[-15,-23.5],[45,-38],[5,14],[15,27],[25,-23.5],[55,-38]];const [x,z]=envLayout[i];
+      const envLayout:[number,number][]=[[-47,-12],[-25,27],[-15,14],[35,-38],[5,14],[15,27],[35,-23.5],[45,-38]];const [x,z]=envLayout[i];
       return <group key={`env-plot-${i}`}>
         <mesh position={[x,.012,z]} receiveShadow><boxGeometry args={[9,.035,8]} /><meshStandardMaterial color={i>=6?'#777e7a':'#a69d83'} roughness={.9} /></mesh>
         {(i===1||i===5)&&<Courtyard position={[x,0,17]} openSide={1} id={`compound-${i}`} onBounds={registerCollision}/>}
@@ -498,10 +600,8 @@ function World({ position, setPosition, vehicle, onDistrict, honk, onCombat, onD
       </group>;
     })}
     <group position={[48,0,-38]}>
-      <Html position={[0,10,0]} center distanceFactor={18}><div className="district-sign" style={{'--sign':'#718994'} as React.CSSProperties}><span>NEW BUSINESS DISTRICT</span><b>কর্পোরেট জোন</b><small>CORPORATE / OFFICE</small></div></Html>
+      <mesh position={[0,2.1,0]}><cylinderGeometry args={[.1,.14,4.2,7]}/><meshStandardMaterial color="#554638"/></mesh><Html position={[0,4.15,.1]} center distanceFactor={18}><div className="district-sign" style={{'--sign':'#718994'} as React.CSSProperties}><span>NEW BUSINESS DISTRICT</span><b>কর্পোরেট জোন</b><small>CORPORATE / OFFICE</small></div></Html>
     </group>
-    {/* Puran Dhaka overhead wires, bazaar awnings and dense lane poles */}
-    <group>{[-29,-15].map(x=><group key={x} position={[x,0,-31]}><mesh position={[0,3.2,0]}><cylinderGeometry args={[.09,.13,6.4,6]} /><meshStandardMaterial color="#554c3f" /></mesh><mesh position={[0,6.35,0]}><boxGeometry args={[.65,.08,.12]} /><meshStandardMaterial color="#3b3a34" /></mesh></group>)}{[5.6,5.9,6.2].map(y=><mesh key={y} position={[-22,y,-31]}><boxGeometry args={[14,.025,.025]} /><meshStandardMaterial color="#252d2d" /></mesh>)}</group>
     {/* Mohammadpur flyover silhouettes and roadside rickshaw stand */}
     <group>{[-3,0,3].map(x=><mesh key={x} position={[x,2.6,-49]}><cylinderGeometry args={[.48,.58,5.2,8]} /><meshStandardMaterial color="#858276" /></mesh>)}<mesh position={[0,5.25,-49]}><boxGeometry args={[13,.55,2.2]} /><meshStandardMaterial color="#726f66" /></mesh><mesh position={[-3,.72,7]}><boxGeometry args={[7,.14,1.6]} /><meshStandardMaterial color="#33604a" /></mesh><mesh position={[-3,1.5,7]}><boxGeometry args={[7,.1,1.6]} /><meshStandardMaterial color="#d4aa55" /></mesh></group>
     {/* Dhanmondi Lake promenade, water, footbridge, benches, and low-poly trees */}
@@ -627,7 +727,7 @@ function App() {
     <aside className="stats-panel"><div className="stat-label">PLAYER STATUS <span>● ONLINE</span></div><div className="player-row"><div className="avatar">DD</div><div><b>Dhaka Rookie</b><small>NEIGHBORHOOD REGULAR</small></div><span className="rank">RANK 01</span></div><div className="stat"><div><span>HEALTH</span><b>{save.hp}<small> / 100</small></b></div><div className="health-bar"><i style={{width:`${save.hp}%`}}/></div></div><div className="stat-grid"><div className="stat-box"><span>WALLET</span><b><i>৳</i>{save.taka.toLocaleString()}</b><small>TAKA</small></div><div className="stat-box wanted"><span>WANTED</span><b>{'★'.repeat(save.wanted)}<span>{'☆'.repeat(5-save.wanted)}</span></b><small>{save.wanted?'KEEP IT LOW':'CLEAN RECORD'}</small></div></div><div className="ride-card"><div className="ride-icon">{vehicle==='cng'||vehicle==='bus'?'▰':vehicle==='motorbike'?'⌁':'◉'}</div><div><small>{vehicle ? 'CURRENT RIDE' : 'SELECTED RIDE · B TO SWITCH'}</small><b>{(vehicle ?? selectedRide).toUpperCase()}</b><span>{vehicle?'DRIVING · E TO EXIT':'PARKED · E TO HIJACK'}</span></div><span className="ride-key">E</span></div>{vehicle && <div className="radio-display"><span>ঢাকা এফএম · {radioIndex < 0 ? 'OFF AIR' : radioPresets[radioIndex].toUpperCase()}</span><b>R <small>CHANGE STATION</small></b></div>}<div className="mode-row"><span>DIALOGUE</span><div className="segmented"><button className={save.mode==='clean'?'selected':''} onClick={()=>patch({mode:'clean'})}>CLEAN</button><button className={save.mode==='raw'?'selected':''} onClick={()=>patch({mode:'raw'})}>RAW</button></div></div><div className="mode-row"><span>LANGUAGE</span><div className="segmented"><button className={save.lang==='banglish'?'selected':''} onClick={()=>patch({lang:'banglish'})}>EN</button><button className={save.lang==='bangla'?'selected':''} onClick={()=>patch({lang:'bangla'})}>বাং</button></div></div></aside>
     {message && <div className="toast">{message}</div>}
     <footer className="controls"><span className="key-group"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><small>MOVE</small></span><span className="key-group"><kbd>DRAG</kbd><small>LOOK</small></span><span className="key-group"><kbd>E</kbd><small>RIDE</small></span><span className="key-group"><kbd>V</kbd><small>1P / 3P</small></span><span className="key-group"><kbd>B</kbd><small>VEHICLE</small></span><span className="key-group"><kbd>H</kbd><small>HORN</small></span><span className="key-group"><kbd>F</kbd><small>FIGHT</small></span><span className="key-group"><kbd>LMB</kbd><small>PUNCH</small></span><span className="key-group"><kbd>R</kbd><small>RADIO</small></span><span className="key-group"><kbd>T</kbd><small>CHA</small></span><span className="control-tip">CLICK + DRAG LOOK · N TIME OF DAY</span><span className="build-version">DD · 001</span></footer>
-    <div className="map-widget"><div className="map-head"><span>LOCAL MAP</span><small>ঢাকা, বাংলাদেশ</small></div><div className="map-art"><div className="map-river"/><div className="map-road"/><div className="map-road map-cross"/><div className="map-lake"/><i className="map-pin"/><i className="map-tea"/><i className="map-traffic one"/><i className="map-traffic two"/>{vehicle&&<i className="map-ride"/>}<i className="map-player" style={{left:`${5+(position[0]+65)/130*88}%`,top:`${5+(position[2]+55)/90*88}%`}}/><b className="map-label old">OLD TOWN</b><b className="map-label new">DHANMONDI LAKE</b><b className="map-label center">MOHAMMADPUR</b><b className="map-label corporate">CORPORATE</b><span className="map-compass">N<br/>↑</span></div><div className="map-footer"><i/> CITY GRID · 130 × 70 <span>23.75°N 90.36°E</span></div></div>
+    <div className="map-widget"><div className="map-head"><span>LOCAL MAP</span><small>ঢাকা, বাংলাদেশ</small></div><div className="map-art"><div className="map-river"/><div className="map-road"/><div className="map-road map-cross"/><div className="map-lake"/><div className="map-puran-loop"/><div className="map-goli-v"/><div className="map-goli-h"/><i className="map-puran-gate"/><i className="map-pin"/><i className="map-tea"/><i className="map-traffic one"/><i className="map-traffic two"/>{vehicle&&<i className="map-ride"/>}<i className="map-player" style={{left:`${5+(position[0]+65)/130*88}%`,top:`${5+(position[2]+55)/90*88}%`}}/><b className="map-label old">OLD TOWN</b><b className="map-label new">DHANMONDI LAKE</b><b className="map-label center">MOHAMMADPUR</b><b className="map-label corporate">CORPORATE</b><span className="map-compass">N<br/>↑</span></div><div className="map-footer"><i/> CITY GRID · 130 × 70 <span>23.75°N 90.36°E</span></div></div>
     <div className="canvas-credit">DHAKA-DON <span>·</span> BUILT FOR THE STREETS</div>
   </main>;
 }
