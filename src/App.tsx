@@ -161,7 +161,7 @@ const modelYawOffset: Record<'rickshaw'|'cng'|'leguna',number> = {
   rickshaw:Math.PI, cng:Math.PI, leguna:Math.PI,
 };
 function solidVehicleMaterial(type: 'cng'|'leguna') {
-  return new THREE.MeshLambertMaterial({color:type==='cng'?0x1ea857:0x2980d9,vertexColors:false,side:THREE.DoubleSide});
+  return new THREE.MeshStandardMaterial({color:type==='cng'?0x1ea857:0x2980d9,roughness:.78,metalness:.05,side:THREE.DoubleSide,vertexColors:false});
 }
 function normalizeVehicleScene(source: THREE.Group, type: 'rickshaw'|'cng'|'leguna') {
   const scene=source.clone(true);
@@ -169,6 +169,9 @@ function normalizeVehicleScene(source: THREE.Group, type: 'rickshaw'|'cng'|'legu
     const mesh=node as THREE.Mesh;
     if(!mesh.isMesh) return;
     mesh.castShadow=true; mesh.receiveShadow=true;
+    mesh.geometry=mesh.geometry.clone();
+    mesh.geometry.computeVertexNormals();
+    mesh.geometry.deleteAttribute('color');
     if(type==='rickshaw') {
       const fix=(material:THREE.Material)=>{const clone=material.clone();const textured=clone as THREE.MeshStandardMaterial;textured.color?.setHex(0xffffff);if(textured.map)textured.map.colorSpace=THREE.SRGBColorSpace;textured.metalness=0;textured.roughness=.85;textured.side=THREE.DoubleSide;textured.vertexColors=false;textured.needsUpdate=true;return clone;};
       mesh.material=Array.isArray(mesh.material)?mesh.material.map(fix):fix(mesh.material);
@@ -178,7 +181,7 @@ function normalizeVehicleScene(source: THREE.Group, type: 'rickshaw'|'cng'|'legu
   const root=new THREE.Group();
   root.rotation.y=modelYawOffset[type];
   root.add(scene); root.updateMatrixWorld(true);
-  if(type!=='rickshaw') scene.traverse(node=>{const mesh=node as THREE.Mesh;if(mesh.isMesh)mesh.material=solidVehicleMaterial(type);});
+  if(type!=='rickshaw') scene.traverse(node=>{const mesh=node as THREE.Mesh;if(mesh.isMesh){mesh.material=solidVehicleMaterial(type);mesh.material.needsUpdate=true;}});
   const bounds=new THREE.Box3().setFromObject(root); const size=bounds.getSize(new THREE.Vector3());
   const target=vehicleTargetSize[type];
   const scale=Math.min(target[0]/Math.max(size.x,.001),target[1]/Math.max(size.y,.001),target[2]/Math.max(size.z,.001));
