@@ -8,8 +8,10 @@ import dialogues from './data/dialogues.json';
 type Lang = 'banglish' | 'bangla';
 type Mode = 'clean' | 'raw';
 type Vehicle = 'rickshaw' | 'cng' | 'leguna' | 'bus' | 'motorbike';
-type RadioPreset = 'Band Rock' | 'Folk / Baul' | 'Street Hip-Hop';
-const radioPresets: RadioPreset[] = ['Band Rock', 'Folk / Baul', 'Street Hip-Hop'];
+type RadioPreset = 'Dhaka Band Rock' | 'Folk / Baul Groove' | 'Street Hip-Hop';
+const radioPresets: RadioPreset[] = ['Dhaka Band Rock', 'Folk / Baul Groove', 'Street Hip-Hop'];
+type DialogueMap = Record<keyof typeof dialogues, Record<Mode, Record<Lang, string[]>>>;
+const localDialogues = dialogues as DialogueMap;
 type Save = { taka: number; hp: number; wanted: number; lang: Lang; mode: Mode; position: [number, number, number] };
 const initial: Save = { taka: 500, hp: 100, wanted: 0, lang: 'banglish', mode: 'clean', position: [-12, 0, 4] };
 const districts = [
@@ -60,16 +62,16 @@ function Traffic({ type, lane, seed, playerPosition, onCrash }: { type: Vehicle;
   useFrame((_, dt) => { if (!ref.current) return; ref.current.position.x += dt * (type === 'bus' ? 1.7 : type === 'motorbike' ? 4.6 : 2.8); if (ref.current.position.x > 34) ref.current.position.x = -34; if (Math.abs(ref.current.position.x - playerPosition[0]) < 1.8 && Math.abs(lane - playerPosition[2]) < 1.6 && performance.now() - lastCrash.current > 5000) { lastCrash.current = performance.now(); onCrash(); } });
   return <group ref={ref} position={[-33 + seed * 9, 0, lane]}><VehicleModel type={type}/><Html position={[0,2.7,0]} center distanceFactor={16}><div className="npc-label">{type === 'leguna' ? 'লেগুনা' : type === 'bus' ? 'লোকাল বাস' : type.toUpperCase()}</div></Html></group>;
 }
-function Pedestrian({ index, hp, hits, onHit }: { index: number; hp: number; hits: number; onHit: () => void }) {
-  const ref=useRef<THREE.Group>(null); const home=useMemo(()=>new THREE.Vector3(-8+index*8,0,index%2?2.6:-2.6),[index]); const hitAt=useRef(0); const lastHit=useRef(hits);
-  useFrame((state)=>{ if (hits!==lastHit.current) {lastHit.current=hits;hitAt.current=state.clock.elapsedTime;} if(ref.current){const recoil=Math.max(0,1-(state.clock.elapsedTime-hitAt.current)/.38);ref.current.position.x=home.x+recoil*.9;ref.current.position.z=home.z+Math.sin(state.clock.elapsedTime*.65+index)*.3;} });
+function Pedestrian({ index, hp, hits, hostile, playerPosition, onHit, onRetaliate }: { index: number; hp: number; hits: number; hostile: boolean; playerPosition: [number,number,number]; onHit: () => void; onRetaliate: () => void }) {
+  const ref=useRef<THREE.Group>(null); const home=useMemo(()=>new THREE.Vector3(-8+index*8,0,index%2?2.6:-2.6),[index]); const hitAt=useRef(0); const lastHit=useRef(hits); const lastRetaliation=useRef(0);
+  useFrame((state,dt)=>{ if (hits!==lastHit.current) {lastHit.current=hits;hitAt.current=state.clock.elapsedTime;} if(ref.current){const recoil=Math.max(0,1-(state.clock.elapsedTime-hitAt.current)/.38); if(hostile){const dx=playerPosition[0]-ref.current.position.x,dz=playerPosition[2]-ref.current.position.z,dist=Math.hypot(dx,dz);if(dist>1.25){ref.current.position.x+=dx/dist*(.85*dt-recoil*.9);ref.current.position.z+=dz/dist*(.85*dt-recoil*.9);}else if(state.clock.elapsedTime-lastRetaliation.current>2.5){lastRetaliation.current=state.clock.elapsedTime;onRetaliate();}}else{ref.current.position.x=home.x+recoil*.9;ref.current.position.z=home.z+Math.sin(state.clock.elapsedTime*.65+index)*.3;}} });
   if (hp<=0) return null;
   return <group ref={ref} position={home.toArray()} onClick={(e)=>{e.stopPropagation();onHit();}}>
     <mesh position={[0,.7,0]} castShadow><capsuleGeometry args={[.27,.56,3,7]} /><meshStandardMaterial color={['#385e49','#a24e37','#506c8a'][index%3]} /></mesh><mesh position={[0,1.35,0]}><sphereGeometry args={[.22,9,7]} /><meshStandardMaterial color="#b78059" /></mesh>
     <Html position={[0,1.9,0]} center distanceFactor={14}><div className="npc-hp"><div><i style={{width:`${hp}%`}}/></div><small>{hp} HP</small></div></Html>
   </group>;
 }
-function World({ position, setPosition, vehicle, onDistrict, honk, onCombat, onDialogue, npcHp, npcHits, bubble }: { position: [number, number, number]; setPosition: (p: [number, number, number]) => void; vehicle: Vehicle | null; onDistrict: (d: string) => void; honk: number; onCombat: (index?: number) => void; onDialogue: (event: keyof typeof dialogues) => void; npcHp: number[]; npcHits: number[]; bubble: { text: string; position: [number,number,number] } | null }) {
+function World({ position, setPosition, vehicle, onDistrict, honk, onCombat, onDialogue, npcHp, npcHits, hostileIndex, onRetaliate, bubble }: { position: [number, number, number]; setPosition: (p: [number, number, number]) => void; vehicle: Vehicle | null; onDistrict: (d: string) => void; honk: number; onCombat: (index?: number) => void; onDialogue: (event: keyof typeof dialogues) => void; npcHp: number[]; npcHits: number[]; hostileIndex: number; onRetaliate: () => void; bubble: { text: string; position: [number,number,number] } | null }) {
   const player = useRef<THREE.Group>(null);
   const car = useRef<THREE.Group>(null);
   const { camera, gl } = useThree();
@@ -157,7 +159,7 @@ function World({ position, setPosition, vehicle, onDistrict, honk, onCombat, onD
       </group>
     </group>)}
     {(['leguna','bus','motorbike','cng','rickshaw'] as Vehicle[]).map((type,i)=><Traffic key={type} type={type} lane={i%2?1.8:-1.8} seed={i*2+1} playerPosition={position} onCrash={()=>onDialogue('collision')} />)}
-    {[0,1,2].map(i=><Pedestrian key={i} index={i} hp={npcHp[i] ?? 100} hits={npcHits[i] ?? 0} onHit={()=>doCombat(i)} />)}
+    {[0,1,2].map(i=><Pedestrian key={i} index={i} hp={npcHp[i] ?? 100} hits={npcHits[i] ?? 0} hostile={hostileIndex===i} playerPosition={position} onHit={()=>doCombat(i)} onRetaliate={onRetaliate} />)}
     {bubble && <Html position={bubble.position} center distanceFactor={12}><div className="speech-bubble">{bubble.text}<i /></div></Html>}
     <group ref={player} position={position}>
       {!vehicle && <><mesh position={[0, 0.92, 0]} castShadow><capsuleGeometry args={[0.32, 0.65, 3, 8]} /><meshStandardMaterial color="#b65036" /></mesh><mesh position={[0, 1.57, 0]} castShadow><sphereGeometry args={[0.25, 10, 8]} /><meshStandardMaterial color="#be895e" /></mesh><mesh position={[0, 1.85, 0]}><cylinderGeometry args={[0.27,0.28,0.12,8]} /><meshStandardMaterial color="#252b25" /></mesh><group ref={attackArm} position={[.28,1.08,-.08]}><mesh rotation={[0,0,-.5]}><capsuleGeometry args={[.1,.42,2,6]} /><meshStandardMaterial color="#c4865e" /></mesh></group></>}
@@ -175,7 +177,9 @@ function App() {
   const [honk, setHonk] = useState(0);
   const [soundOn, setSoundOn] = useState(true);
   const [radioIndex, setRadioIndex] = useState(-1);
+  const [dialogueLines, setDialogueLines] = useState<DialogueMap>(localDialogues);
   const [npcHp, setNpcHp] = useState([100, 100, 100]);
+  const [hostileIndex, setHostileIndex] = useState(-1);
   const [npcHits, setNpcHits] = useState([0, 0, 0]);
   const [combo, setCombo] = useState(0);
   const [bubble, setBubble] = useState<{text:string; position:[number,number,number]} | null>(null);
@@ -192,24 +196,54 @@ function App() {
       } catch { /* Auth may not be enabled; browser storage still works */ }
     })();
   }, []);
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    void (async () => {
+      try {
+        const { data, error } = await supabase.from('dialogues').select('trigger_event, mode, text_banglish, text_bangla');
+        if (!active || error || !data?.length) return;
+        const merged = JSON.parse(JSON.stringify(localDialogues)) as DialogueMap;
+        const syncedGroups = new Set<string>();
+        for (const row of data) {
+          const event = row.trigger_event as keyof DialogueMap;
+          const mode = row.mode as Mode;
+          if (!(event in merged) || !['clean','raw'].includes(mode)) continue;
+          const group = `${event}:${mode}`;
+          if (!syncedGroups.has(group)) { merged[event][mode] = { banglish: [], bangla: [] }; syncedGroups.add(group); }
+          if (row.text_banglish?.trim()) merged[event][mode].banglish.push(row.text_banglish.trim());
+          if (row.text_bangla?.trim()) merged[event][mode].bangla.push(row.text_bangla.trim());
+        }
+        if (active) setDialogueLines(merged);
+      } catch { /* Continue with the bundled dialogue JSON on remote failure */ }
+    })();
+    return () => { active = false; };
+  }, []);
   const syncSave = useCallback(async (next: Save) => {
     setSave(next); localStorage.setItem('dhaka-don-save', JSON.stringify(next));
     if (supabase && userId.current) { try { await supabase.from('player_profiles').upsert({ id: userId.current, display_name: 'Dhaka Rookie', taka: next.taka, hp: next.hp, wanted_stars: next.wanted, preferred_lang: next.lang, dialogue_mode: next.mode, pos_x: next.position[0], pos_y: next.position[1], pos_z: next.position[2], current_district: district }, { onConflict: 'id' }); } catch { /* Local save remains available if remote sync is unavailable */ } }
   }, [district]);
-  const say = useCallback((event: keyof typeof dialogues) => { const entry = dialogues[event][save.mode][save.lang]; const text = entry[Math.floor(Math.random() * entry.length)]; setMessage(text); const anchor: [number,number,number] = event === 'combat' ? [position[0] + 3, 2.7, position[2]] : event === 'tea_stall' ? [position[0] + (position[0] < 0 ? -1 : 1), 3.2, -5.8] : [position[0] + (event === 'hijack' ? 1.8 : 0), 3.1, position[2]]; setBubble({ text, position: anchor }); window.setTimeout(() => { setMessage(''); setBubble(null); }, 3000); }, [save.lang, save.mode, position]);
+  const say = useCallback((event: keyof typeof dialogues, targetIndex?: number) => { const entry = dialogueLines[event][save.mode][save.lang]; const text = entry[Math.floor(Math.random() * entry.length)]; setMessage(text); const npcIndex=targetIndex ?? hostileIndex; const anchor: [number,number,number] = event === 'combat' ? [-8 + Math.max(0,npcIndex) * 8, 2.7, npcIndex >= 0 && npcIndex % 2 ? 2.6 : -2.6] : event === 'tea_stall' ? [position[0] + (position[0] < 0 ? -1 : 1), 3.2, -5.8] : [position[0] + (event === 'hijack' ? 1.8 : 0), 3.1, position[2]]; setBubble({ text, position: anchor }); window.setTimeout(() => { setMessage(''); setBubble(null); }, 3000); }, [save.lang, save.mode, position, dialogueLines, hostileIndex]);
+  const retaliate = useCallback(() => {
+    setSave(current => { const next={...current,hp:Math.max(0,current.hp-8),wanted:Math.min(5,current.wanted+1)}; localStorage.setItem('dhaka-don-save',JSON.stringify(next)); return next; });
+    say('combat');
+    setMessage(save.lang === 'bangla' ? 'প্রতিপক্ষের পাল্টা আঘাত! −৮ HP' : 'Hostile hit back! −8 HP');
+    window.setTimeout(()=>setMessage(''),1800);
+  }, [save.lang, say]);
   const attack = useCallback((target?: number) => {
     if (vehicle) return;
     setCombo(v => (v + 1) % 3);
     const ix = target ?? npcHp.findIndex(h => h > 0);
     if (ix >= 0) {
+      setHostileIndex(ix);
       setNpcHp(current => { const next = [...current]; next[ix] = Math.max(0, next[ix] - (combo % 3 === 2 ? 42 : 28)); return next; });
       setNpcHits(current => { const next=[...current]; next[ix]++; return next; });
     }
-    say('combat');
+    say('combat', ix);
   }, [combo, say, vehicle, npcHp]);
   useEffect(() => {
     if (radioIndex < 0 || !vehicle || !soundOn) return;
-    const ctx = new AudioContext(); let beat = 0;
+    const ctx = new AudioContext(); void ctx.resume(); let beat = 0;
     const sequence = radioIndex === 0 ? [110,0,146,0,164,0,146,0] : radioIndex === 1 ? [196,220,247,220,196,165,175,196] : [73,0,73,98,0,73,110,0];
     const timer = window.setInterval(() => {
       const t = ctx.currentTime;
@@ -220,12 +254,12 @@ function App() {
     }, 250);
     return () => { window.clearInterval(timer); void ctx.close(); };
   }, [radioIndex, vehicle, soundOn]);
-  const interact = useCallback(() => { if (vehicle) { setVehicle(null); setRadioIndex(-1); setMessage(save.lang === 'bangla' ? 'নেমে গেলেন · রাইড পার্ক করা' : 'Ride parked · back on foot'); } else { setVehicle(selectedRide); say('hijack'); } }, [vehicle, selectedRide, save.lang, say]);
-  useEffect(() => { const down = (e: KeyboardEvent) => { if (e.repeat) return; if (e.code === 'KeyE') interact(); if (e.code === 'KeyH') { setHonk(v=>v+1); setMessage(save.lang === 'bangla' ? 'পোঁ পোঁ!' : 'PON PON!'); window.setTimeout(()=>setMessage(''),1200); } if (e.code === 'KeyT') say('tea_stall'); if (e.code === 'KeyV' && !vehicle) setSelectedRide(v=>{const all:Vehicle[]=['rickshaw','cng','leguna','bus','motorbike'];return all[(all.indexOf(v)+1)%all.length];}); if (e.code === 'KeyR' && vehicle) setRadioIndex(v=>(v+1)%radioPresets.length); }; window.addEventListener('keydown',down); return ()=>window.removeEventListener('keydown',down); }, [interact, say, save.lang, vehicle]);
+  const interact = useCallback(() => { if (vehicle) { setVehicle(null); setRadioIndex(-1); setMessage(save.lang === 'bangla' ? 'নেমে গেলেন · রাইড পার্ক করা' : 'Ride parked · back on foot'); } else { setVehicle(selectedRide); setHostileIndex(0); say('hijack'); } }, [vehicle, selectedRide, save.lang, say]);
+  useEffect(() => { const down = (e: KeyboardEvent) => { if (e.repeat) return; if (e.code === 'KeyE') interact(); if (e.code === 'KeyH') { setHonk(v=>v+1); setMessage(save.lang === 'bangla' ? 'পোঁ পোঁ!' : 'PON PON!'); window.setTimeout(()=>setMessage(''),1200); } if (e.code === 'KeyT') say('tea_stall'); if (e.code === 'KeyV' && !vehicle) setSelectedRide(v=>{const all:Vehicle[]=['rickshaw','cng','leguna','bus','motorbike'];return all[(all.indexOf(v)+1)%all.length];}); if (e.code === 'KeyR' && vehicle) setRadioIndex(v=>v<radioPresets.length-1?v+1:-1); }; window.addEventListener('keydown',down); return ()=>window.removeEventListener('keydown',down); }, [interact, say, save.lang, vehicle]);
   useEffect(() => { const interval = window.setInterval(() => { const latest = latestSave.current; void syncSave({ ...latest.save, position: latest.position }); }, 12000); return () => window.clearInterval(interval); }, [syncSave]);
   const patch = (changes: Partial<Save>) => void syncSave({ ...save, ...changes });
   return <main className="game-shell">
-    <Canvas shadows camera={{ position: [-7, 5, 12], fov: 52 }} dpr={[1,1.5]} onCreated={({gl})=>{gl.domElement.tabIndex=0;gl.domElement.style.touchAction='none';}}><World position={position} setPosition={setPosition} vehicle={vehicle} onDistrict={setDistrict} honk={honk} onCombat={attack} onDialogue={say} npcHp={npcHp} npcHits={npcHits} bubble={bubble} /></Canvas>
+    <Canvas shadows camera={{ position: [-7, 5, 12], fov: 52 }} dpr={[1,1.5]} onCreated={({gl})=>{gl.domElement.tabIndex=0;gl.domElement.style.touchAction='none';}}><World position={position} setPosition={setPosition} vehicle={vehicle} onDistrict={setDistrict} honk={honk} onCombat={attack} onDialogue={say} npcHp={npcHp} npcHits={npcHits} hostileIndex={hostileIndex} onRetaliate={retaliate} bubble={bubble} /></Canvas>
     <div className="grain" />
     <header className="topbar"><a className="brand" href="#"><span className="brand-mark">D</span><span>DHAKA<span className="brand-dash">—</span>DON<small>STREET LIFE SIMULATOR</small></span></a><div className="district-pill"><i /> LIVE FROM <b>{district.toUpperCase()}</b></div><button className="icon-button" onClick={()=>setSoundOn(!soundOn)} aria-label="Toggle sound">{soundOn?'♫':'♪'}<span>{soundOn?'SOUND ON':'SOUND OFF'}</span></button></header>
     <section className="mission-card"><div className="eyebrow"><span className="live-dot"/> FREE ROAM <span className="divider">/</span> PHASE 01</div><h1>Own the<br/><em>streets.</em></h1><p>Three districts. One city.<br/>Your story starts here.</p><div className="mission-district"><div className="district-number">0{districts.findIndex(d=>d.name.toLowerCase()===district.toLowerCase().replace(' ',' '))+1 || 2}</div><div><small>YOU'RE IN</small><b>{district.toUpperCase()}</b><span>{districts.find(d=>d.name.toLowerCase()===district.toLowerCase())?.bangla}</span></div></div><div className="progress"><span style={{width: district==='Puran Dhaka'?'28%':district==='Dhanmondi'?'84%':'55%'}}/></div><div className="district-track"><span>PURAN DHAKA</span><span>MOHAMMADPUR</span><span>DHANMONDI</span></div><button className="mission-button" onClick={()=>say('tea_stall')}>EXPLORE THE STREETS <b>↗</b></button></section>

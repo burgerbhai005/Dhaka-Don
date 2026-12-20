@@ -12,7 +12,7 @@ npm run dev
 ## Controls
 
 - **WASD / arrow keys** — move
-- **Right-click + drag** — orbit the camera
+- **Click + drag (left or right mouse button)** — orbit the camera
 - **E** — enter / exit a ride
 - **V** — cycle rickshaw, CNG, leguna, local bus, and motorbike
 - **Left click / F** — punch and kick combo (click an NPC to target)
@@ -24,7 +24,7 @@ The world includes connected Puran Dhaka, Mohammadpur, and Dhanmondi districts, 
 
 ### Supabase (optional)
 
-Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in a local `.env` file to enable the Supabase client. Without them, gameplay saves remain in browser `localStorage`.
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in a local `.env` file to enable the Supabase client. Without them, gameplay saves remain in browser `localStorage` and dialogue uses the bundled JSON. With Supabase enabled, the public `dialogues` table is loaded on startup; rows replace bundled lines for their matching event/mode while missing groups continue to use JSON defaults.
 
 ## Production build
 
