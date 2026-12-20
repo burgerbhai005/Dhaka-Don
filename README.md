@@ -17,7 +17,8 @@ npm run dev
 - **V** — cycle rickshaw, CNG, leguna, local bus, and motorbike
 - **Left click / F** — punch and kick combo (click an NPC to target)
 - **H** — horn / bell
-- **R** — cycle Dhaka FM beat presets while driving
+- **R** — cycle Dhaka FM beat presets plus Radio Off while driving
+- **N** — cycle day, golden-hour evening, and night
 - **T** — Tong-er Dokan dialogue
 
 The world includes connected Puran Dhaka, Mohammadpur, and Dhanmondi districts, Bangla signboards and tea stalls, a status HUD, dialogue and language toggles, and a local save. If Supabase is configured, saves also attempt to sync with `player_profiles`.
