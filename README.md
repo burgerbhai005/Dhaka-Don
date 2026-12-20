@@ -13,10 +13,12 @@ npm run dev
 
 - **WASD / arrow keys** — move
 - **Right-click + drag** — orbit the camera
-- **E** — enter / exit the nearby ride
-- **F** — switch between rickshaw and CNG
+- **E** — enter / exit a ride
+- **V** — cycle rickshaw, CNG, leguna, local bus, and motorbike
+- **Left click / F** — punch and kick combo (click an NPC to target)
 - **H** — horn / bell
-- **T** — tea-stall dialogue
+- **R** — cycle Dhaka FM beat presets while driving
+- **T** — Tong-er Dokan dialogue
 
 The world includes connected Puran Dhaka, Mohammadpur, and Dhanmondi districts, Bangla signboards and tea stalls, a status HUD, dialogue and language toggles, and a local save. If Supabase is configured, saves also attempt to sync with `player_profiles`.
 
