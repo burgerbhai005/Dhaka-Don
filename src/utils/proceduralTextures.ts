@@ -72,6 +72,37 @@ function facade(kind: 'old' | 'mid' | 'modern') {
 }
 export const facadeTextures = { old: facade('old'), mid: facade('mid'), modern: facade('modern') };
 
+export const motorbikePaintTexture = texture((ctx) => {
+  const red=ctx.createLinearGradient(0,0,512,512);red.addColorStop(0,'#ef4c42');red.addColorStop(.42,'#a20e18');red.addColorStop(.68,'#db3438');red.addColorStop(1,'#1b2020');ctx.fillStyle=red;ctx.fillRect(0,0,512,512);
+  ctx.fillStyle='rgba(255,255,255,.22)';ctx.beginPath();ctx.ellipse(180,145,115,34,-.4,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#181b1b';ctx.fillRect(0,408,512,104);grit(ctx,900,['#f4c5a5','#222222']);
+},[1,1]);
+
+export const cngPaintTexture = texture((ctx) => {
+  ctx.fillStyle='#138f5b';ctx.fillRect(0,0,512,512);
+  ctx.fillStyle='#e8c442';ctx.fillRect(0,26,512,25);ctx.fillStyle='#166c4b';ctx.fillRect(0,55,512,12);
+  ctx.fillStyle='rgba(248,230,160,.16)';ctx.fillRect(28,92,456,8);
+  grit(ctx,900,['#b4dfaf','#0a5d40']);
+},[1,1]);
+
+export const legunaPaintTexture = texture((ctx) => {
+  ctx.fillStyle='#287fb8';ctx.fillRect(0,0,512,512);
+  ctx.fillStyle='#e7bf3c';ctx.fillRect(0,335,512,42);ctx.fillStyle='#184f7d';ctx.fillRect(0,380,512,16);
+  for(let x=64;x<512;x+=128){ctx.fillStyle='#efd074';ctx.beginPath();ctx.arc(x,250,20,0,Math.PI*2);ctx.fill();ctx.fillStyle='#257559';ctx.beginPath();ctx.arc(x,250,8,0,Math.PI*2);ctx.fill();}
+  grit(ctx,1100,['#f1dd82','#16405c']);
+},[1,1]);
+
+export const busLiveryTexture = texture((ctx) => {
+  ctx.fillStyle='#eae5d6';ctx.fillRect(0,0,512,512);
+  ctx.fillStyle='#148b83';ctx.fillRect(0,350,512,62);ctx.fillStyle='#cb3f43';ctx.fillRect(0,416,512,24);ctx.fillStyle='#e3bd44';ctx.fillRect(0,444,512,13);
+  for(let x=62;x<512;x+=150){
+    ctx.save();ctx.translate(x,290);ctx.fillStyle='#c94c43';ctx.beginPath();ctx.arc(0,0,26,0,Math.PI*2);ctx.fill();
+    for(let i=0;i<6;i++){ctx.rotate(Math.PI/3);ctx.fillStyle=i%2?'#e9bf4a':'#278b75';ctx.beginPath();ctx.ellipse(0,-22,8,17,0,0,Math.PI*2);ctx.fill();}
+    ctx.fillStyle='#f3d889';ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.fill();ctx.restore();
+  }
+  ctx.fillStyle='#176b69';ctx.font='bold 22px sans-serif';ctx.textAlign='center';ctx.fillText('ঢাকা নগর পরিবহন',256,485);
+},[1,1]);
+
 export const rickshawArtTexture = texture((ctx) => {
   ctx.fillStyle='#dfbd67';ctx.fillRect(0,0,512,512);
   ctx.fillStyle='#13764e';ctx.fillRect(0,0,512,22);ctx.fillRect(0,490,512,22);
