@@ -38,6 +38,53 @@ function Building({ position, color, height, width = 2, style = 'mid', night = f
     <mesh position={[0, height + 0.07, 0]}><boxGeometry args={[width + 0.2, 0.16, 2.7]} /><meshStandardMaterial color="#252922" /></mesh>
   </group>;
 }
+const environmentUrls=[
+  'https://files.catbox.moe/cebbfu.glb','https://files.catbox.moe/k0qdb3.glb',
+  'https://files.catbox.moe/dy9rwr.glb','https://files.catbox.moe/eee23w.glb',
+  'https://files.catbox.moe/8fhdnp.glb','https://files.catbox.moe/f5w4n3.glb',
+  'https://files.catbox.moe/86wb3n.glb','https://files.catbox.moe/2bfpxz.glb',
+];
+const environmentHeights=[4.6,9.5,14.5,24,4.8,10,15.5,25];
+const environmentCache=new Map<number,Promise<THREE.Group>>();
+function loadEnvironment(index:number) {
+  let task=environmentCache.get(index);
+  if(!task){task=new Promise<THREE.Group>((resolve,reject)=>new GLTFLoader().load(environmentUrls[index],gltf=>resolve(gltf.scene),undefined,reject));environmentCache.set(index,task);task.catch(()=>environmentCache.delete(index));}
+  return task;
+}
+function EnvironmentBuilding({index,position,rotationY=0,onBounds}:{index:number;position:[number,number,number];rotationY?:number;onBounds:(index:number,bounds:THREE.Box3|null)=>void}) {
+  const [source,setSource]=useState<THREE.Group|null>(null);
+  useEffect(()=>{let active=true;loadEnvironment(index).then(model=>{if(active)setSource(model);}).catch(()=>{if(active)setSource(null);});return()=>{active=false;};},[index]);
+  const {model,bounds}=useMemo(()=>{
+    if(!source)return {model:null,bounds:null};
+    const model=source.clone(true);model.updateMatrixWorld(true);
+    model.traverse(node=>{const mesh=node as THREE.Mesh;if(!mesh.isMesh)return;mesh.geometry=mesh.geometry.clone();if(!mesh.geometry.attributes.normal)mesh.geometry.computeVertexNormals();mesh.castShadow=true;mesh.receiveShadow=true;
+      const tune=(original:THREE.Material)=>{const mat=original.clone() as THREE.MeshStandardMaterial;if(mat.map){mat.map.colorSpace=THREE.SRGBColorSpace;mat.color?.setHex(0xffffff);mat.vertexColors=false;mesh.geometry.deleteAttribute('color');}
+        if('metalness' in mat)mat.metalness=THREE.MathUtils.clamp(mat.metalness??0,0,.1);if('roughness' in mat)mat.roughness=Math.max(.8,Math.min(.9,mat.roughness??.85));if('side' in mat)mat.side=THREE.DoubleSide;mat.needsUpdate=true;return mat;};
+      mesh.material=Array.isArray(mesh.material)?mesh.material.map(tune):tune(mesh.material);
+    });
+    const box=new THREE.Box3().setFromObject(model);const size=box.getSize(new THREE.Vector3());
+    const targetHeight=environmentHeights[index],fit=Math.min(targetHeight/Math.max(size.y,.001),12/Math.max(size.x,.001),9/Math.max(size.z,.001));
+    model.scale.setScalar(fit);model.updateMatrixWorld(true);const fitted=new THREE.Box3().setFromObject(model),center=fitted.getCenter(new THREE.Vector3());
+    model.position.set(-center.x,-fitted.min.y,-center.z);model.rotation.y=rotationY;model.updateMatrixWorld(true);
+    const normalizedBounds=new THREE.Box3().setFromObject(model);
+    return {model,bounds:normalizedBounds};
+  },[source,index,rotationY]);
+  useEffect(()=>{onBounds(index,bounds?bounds.clone().translate(new THREE.Vector3(...position)):null);return()=>onBounds(index,null);},[index,bounds,position,onBounds]);
+  if(model)return <primitive object={model} position={position} dispose={null}/>;
+  const h=environmentHeights[index];
+  return <Building position={position} height={h} width={index>=5?7:5} style={index>=5?'modern':index%2?'mid':'old'} color={['#c27a53','#d5a16f','#8c9b82','#83959a'][index%4]}/>;
+}
+function Courtyard({position,openSide=1}:{position:[number,number,number];openSide?:1|-1}) {
+  const [x,_,z]=position;
+  return <group>
+    <mesh position={[x,.018,z]} receiveShadow><boxGeometry args={[13,.035,9]} /><meshStandardMaterial color="#8d987a" /></mesh>
+    {[-1,1].map(side=><mesh key={`side-${side}`} position={[x+side*6.4,.42,z]}><boxGeometry args={[.3,.84,9]} /><meshStandardMaterial color="#a99a78" /></mesh>)}
+    <mesh position={[x,.42,z+openSide*4.35]}><boxGeometry args={[13,.84,.3]} /><meshStandardMaterial color="#a99a78" /></mesh>
+    <mesh position={[x-openSide*5.15,.42,z-openSide*4.35]}><boxGeometry args={[2.7,.84,.3]} /><meshStandardMaterial color="#a99a78" /></mesh>
+    <mesh position={[x+openSide*5.15,.42,z-openSide*4.35]}><boxGeometry args={[2.7,.84,.3]} /><meshStandardMaterial color="#a99a78" /></mesh>
+  </group>;
+}
+
 type VehicleMotion = { speed: number; steering: number };
 const VehicleMotionContext = createContext<VehicleMotion | null>(null);
 
@@ -306,8 +353,8 @@ function VehicleCockpit({ type }: { type: Vehicle }) {
 }
 function Traffic({ type, lane, seed, playerPosition, onCrash, night }: { type: Vehicle; lane: number; seed: number; playerPosition: [number,number,number]; onCrash: () => void; night: boolean }) {
   const ref = useRef<THREE.Group>(null); const lastCrash = useRef(0); const motion=useRef<VehicleMotion>({speed:0,steering:0});
-  useFrame((_, dt) => { if (!ref.current) return; motion.current.speed=type === 'bus' ? 1.7 : type === 'motorbike' ? 4.6 : 2.8; ref.current.position.x += dt * motion.current.speed; if (ref.current.position.x > 34) ref.current.position.x = -34; if (Math.abs(ref.current.position.x - playerPosition[0]) < 1.8 && Math.abs(lane - playerPosition[2]) < 1.6 && performance.now() - lastCrash.current > 5000) { lastCrash.current = performance.now(); onCrash(); } });
-  return <group ref={ref} position={[-33 + seed * 9, 0, lane]} rotation={[0,-Math.PI/2,0]}><VehicleMotionContext.Provider value={motion.current}><VehicleModel type={type} night={night}/></VehicleMotionContext.Provider><Html position={[0,2.7,0]} center distanceFactor={16}><div className="npc-label">{type === 'leguna' ? 'লেগুনা' : type === 'bus' ? 'লোকাল বাস' : type.toUpperCase()}</div></Html></group>;
+  useFrame((_, dt) => { if (!ref.current) return; motion.current.speed=type === 'bus' ? 1.7 : type === 'motorbike' ? 4.6 : 2.8; ref.current.position.x += dt * motion.current.speed; if (ref.current.position.x > 62) ref.current.position.x = -62; if (Math.abs(ref.current.position.x - playerPosition[0]) < 1.8 && Math.abs(lane - playerPosition[2]) < 1.6 && performance.now() - lastCrash.current > 5000) { lastCrash.current = performance.now(); onCrash(); } });
+  return <group ref={ref} position={[-58 + seed * 15, 0, lane]} rotation={[0,-Math.PI/2,0]}><VehicleMotionContext.Provider value={motion.current}><VehicleModel type={type} night={night}/></VehicleMotionContext.Provider><Html position={[0,2.7,0]} center distanceFactor={16}><div className="npc-label">{type === 'leguna' ? 'লেগুনা' : type === 'bus' ? 'লোকাল বাস' : type.toUpperCase()}</div></Html></group>;
 }
 function Pedestrian({ index, hp, hits, hostile, playerPosition, onHit, onRetaliate }: { index: number; hp: number; hits: number; hostile: boolean; playerPosition: [number,number,number]; onHit: () => void; onRetaliate: () => void }) {
   const ref=useRef<THREE.Group>(null); const home=useMemo(()=>new THREE.Vector3(-8+index*8,0,index%2?2.6:-2.6),[index]); const hitAt=useRef(0); const lastHit=useRef(hits); const lastRetaliation=useRef(0);
@@ -322,6 +369,8 @@ function Pedestrian({ index, hp, hits, hostile, playerPosition, onHit, onRetalia
 function World({ position, setPosition, vehicle, onDistrict, honk, onCombat, onDialogue, npcHp, npcHits, hostileIndex, onRetaliate, bubble, timeOfDay, cameraMode }: { position: [number, number, number]; setPosition: (p: [number, number, number]) => void; vehicle: Vehicle | null; onDistrict: (d: string) => void; honk: number; onCombat: (index?: number) => void; onDialogue: (event: keyof typeof dialogues) => void; npcHp: number[]; npcHits: number[]; hostileIndex: number; onRetaliate: () => void; bubble: { text: string; position: [number,number,number] } | null; timeOfDay: TimeOfDay; cameraMode: CameraMode }) {
   const player = useRef<THREE.Group>(null);
   const car = useRef<THREE.Group>(null);
+  const environmentColliders=useRef<Array<THREE.Box3|null>>([]);
+  const setEnvironmentBounds=useCallback((index:number,bounds:THREE.Box3|null)=>{environmentColliders.current[index]=bounds??null;},[]);
   const { camera, gl } = useThree();
   const controls = useRef({ yaw: 0, pitch: 0.28, keys: new Set<string>(), dragging: false, lastX: 0, lastY: 0, speed: 0, steering: 0 });
   const previousVehicle = useRef<Vehicle | null>(vehicle);
@@ -381,7 +430,8 @@ function World({ position, setPosition, vehicle, onDistrict, honk, onCombat, onD
         active.position.x += (forwardX * forward + rightX * side) * walkSpeed * delta;
         active.position.z += (forwardZ * forward + rightZ * side) * walkSpeed * delta;
       }
-      active.position.x = THREE.MathUtils.clamp(active.position.x, -31, 31); active.position.z = THREE.MathUtils.clamp(active.position.z, -9, 10);
+      active.position.x = THREE.MathUtils.clamp(active.position.x, -64, 64); active.position.z = THREE.MathUtils.clamp(active.position.z, -34, 34);
+      for(const box of environmentColliders.current){if(!box||box.isEmpty())continue;const margin=vehicle?1.05:.42,minX=box.min.x-margin,maxX=box.max.x+margin,minZ=box.min.z-margin,maxZ=box.max.z+margin;if(active.position.x>minX&&active.position.x<maxX&&active.position.z>minZ&&active.position.z<maxZ){const exits=[{distance:active.position.x-minX,axis:'x',value:minX},{distance:maxX-active.position.x,axis:'x',value:maxX},{distance:active.position.z-minZ,axis:'z',value:minZ},{distance:maxZ-active.position.z,axis:'z',value:maxZ}].sort((a,b)=>a.distance-b.distance);if(exits[0].axis==='x')active.position.x=exits[0].value;else active.position.z=exits[0].value;}}
       const eye = active.position.clone().add(new THREE.Vector3(0, vehicle ? 1.42 : 1.62, 0));
       if (cameraMode === 'first') {
         const look = eye.clone().add(new THREE.Vector3(-Math.sin(c.yaw)*12, -c.pitch*7, -Math.cos(c.yaw)*12));
@@ -392,7 +442,7 @@ function World({ position, setPosition, vehicle, onDistrict, honk, onCombat, onD
       }
       const nextPosition: [number, number, number] = [active.position.x, 0, active.position.z];
       if (Math.abs(nextPosition[0] - position[0]) > 0.12 || Math.abs(nextPosition[2] - position[2]) > 0.12) setPosition(nextPosition);
-      const d = active.position.x < -10 ? 'Puran Dhaka' : active.position.x > 10 ? 'Dhanmondi' : 'Mohammadpur'; onDistrict(d);
+      const d = active.position.x < -22 ? 'Puran Dhaka' : active.position.x > 32 ? 'Corporate Zone' : active.position.x > 12 ? 'Dhanmondi' : 'Mohammadpur'; onDistrict(d);
     }
   });
   useEffect(() => { if (honk && typeof window !== 'undefined') { try { const audio = new AudioContext(); const osc = audio.createOscillator(); const gain = audio.createGain(); osc.frequency.value = vehicle === 'cng' ? 520 : 850; gain.gain.value = 0.045; osc.connect(gain); gain.connect(audio.destination); osc.start(); osc.stop(audio.currentTime + 0.14); osc.onended = () => void audio.close(); } catch { /* Audio unavailable */ } } }, [honk, vehicle]);
@@ -400,15 +450,20 @@ function World({ position, setPosition, vehicle, onDistrict, honk, onCombat, onD
     <color attach="background" args={[timeOfDay==='night'?'#263744':timeOfDay==='evening'?'#e8d5b5':'#c3d5cd']} /><fog attach="fog" args={[timeOfDay==='night'?'#263744':timeOfDay==='evening'?'#e8d5b5':'#c3d5cd', timeOfDay==='night'?22:34, timeOfDay==='night'?68:90]} />
     <Sky sunPosition={timeOfDay==='night'?[0,-8,0]:timeOfDay==='evening'?[-8,3,8]:[80,30,20]} turbidity={timeOfDay==='night'?14:8} rayleigh={timeOfDay==='night'?.5:1.3} />
     <ambientLight color={0xfff4e0} intensity={0.45} /><hemisphereLight args={[0xfff6e5,0x706050,0.65]} /><directionalLight color={0xffe0ad} position={[-12,22,14]} intensity={1.15} castShadow shadow-mapSize={[1024,1024]} />
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.14, 0]} receiveShadow onClick={(e)=>{if(e.button===0){e.stopPropagation();doCombat();}}}><planeGeometry args={[100, 50]} /><meshStandardMaterial color="#8fa78a" /></mesh>
-    {/* connected arterial road */}<mesh position={[0, -0.06, 0]} receiveShadow><boxGeometry args={[68, 0.12, 9]} /><meshStandardMaterial map={asphaltTexture} roughnessMap={roughnessTexture} roughness={0.82} /></mesh>
-    {[-1,1].map(side=><group key={`walk-${side}`}><mesh position={[0,.015,side*5.55]} receiveShadow><boxGeometry args={[68,.16,2.1]} /><meshStandardMaterial map={sidewalkTexture} roughnessMap={roughnessTexture} roughness={.94} /></mesh><mesh position={[0,.08,side*4.52]}><boxGeometry args={[68,.18,.16]} /><meshStandardMaterial color="#c4b89d" roughness={.88} /></mesh></group>)}
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.14, 0]} receiveShadow onClick={(e)=>{if(e.button===0){e.stopPropagation();doCombat();}}}><planeGeometry args={[150, 80]} /><meshStandardMaterial color="#8fa78a" /></mesh>
+    {/* connected arterial road */}<mesh position={[0, -0.06, 0]} receiveShadow><boxGeometry args={[120, 0.12, 12]} /><meshStandardMaterial map={asphaltTexture} roughnessMap={roughnessTexture} roughness={0.82} /></mesh>
+    {[-1,1].map(side=><group key={`walk-${side}`}><mesh position={[0,.015,side*7.35]} receiveShadow><boxGeometry args={[120,.16,2.4]} /><meshStandardMaterial map={sidewalkTexture} roughnessMap={roughnessTexture} roughness={.94} /></mesh><mesh position={[0,.08,side*6.12]}><boxGeometry args={[120,.18,.16]} /><meshStandardMaterial color="#c4b89d" roughness={.88} /></mesh></group>)}
+    {/* Short access streets link the boulevard to each new sidewalk plot without entering building footprints */}
+    {[-45,-15,15,45].flatMap(x=>[-1,1].map(side=><Fragment key={`access-${x}-${side}`}>
+      <mesh position={[x,-.025,side*12.5]} receiveShadow><boxGeometry args={[6,.07,12]} /><meshStandardMaterial map={asphaltTexture} roughness={.86} /></mesh>
+      {[-1,1].map(edge=><mesh key={edge} position={[x+edge*3.9,.035,side*12.5]} receiveShadow><boxGeometry args={[1.5,.12,12]} /><meshStandardMaterial map={sidewalkTexture} roughness={.9} /></mesh>)}
+    </Fragment>))}
     {/* Broad Mohammadpur cross-intersection and zebra crossing */}
     <mesh position={[0,-.055,0]}><boxGeometry args={[8,.1,27]} /><meshStandardMaterial map={asphaltTexture} roughness={.82} /></mesh>
     {Array.from({length:8},(_,i)=><mesh key={`cross-${i}`} position={[-3.2+i*.9,.012,0]}><boxGeometry args={[.42,.025,6.8]} /><meshStandardMaterial color="#e8dfc7" /></mesh>)}
     {[[ -18,-2.8,1.2,.45 ],[-5,2.7,.8,.35],[12,-2.4,1.5,.4],[27,2.3,1,.32]].map(([x,z,sx,sz],i)=><mesh key={`puddle${i}`} rotation={[-Math.PI/2,0,0]} position={[x,.006,z]} scale={[sx,sz,1]}><circleGeometry args={[1,18]} /><meshStandardMaterial color="#668682" transparent opacity={.46} metalness={.55} roughness={.16} depthWrite={false} /></mesh>)}
-    {Array.from({ length: 18 }, (_, i) => <mesh key={`dash${i}`} position={[-32 + i * 3.8, 0.008, 0]}><boxGeometry args={[1.5, 0.02, 0.13]} /><meshStandardMaterial color="#e6d6a1" /></mesh>)}
-    {[-4.4, 4.4].map((z) => <mesh key={z} position={[0, 0, z]}><boxGeometry args={[68, 0.05, 0.18]} /><meshStandardMaterial color="#e7d4a3" /></mesh>)}
+    {Array.from({ length: 32 }, (_, i) => <mesh key={`dash${i}`} position={[-58 + i * 3.8, 0.008, 0]}><boxGeometry args={[1.5, 0.02, 0.13]} /><meshStandardMaterial color="#e6d6a1" /></mesh>)}
+    {[-4.4, 4.4].map((z) => <mesh key={z} position={[0, 0, z]}><boxGeometry args={[120, 0.05, 0.18]} /><meshStandardMaterial color="#e7d4a3" /></mesh>)}
     {districts.map((d, i) => <group key={d.name}>
       <Html position={[d.x, 8.8, -5]} center distanceFactor={13}><div className="district-sign" style={{ '--sign': d.color } as React.CSSProperties}><span>{d.tag}</span><b>{d.bangla}</b><small>{d.name}</small></div></Html>
       {Array.from({ length: i===0?10:i===1?7:6 }, (_, j) => { const side = j % 2 ? 1 : -1; const x = d.x - 6 + Math.floor(j / 2) * (i===0?2.8:3.8); const h = 4 + ((j * 7 + i * 3) % 5); return <Building key={`${d.name}${j}`} position={[x, 0, side * (7 + (j % 3) * 2)]} height={h} width={i===0?3.1:2.2 + (j % 2) * 0.7} style={i===0?'old':i===2?'modern':'mid'} night={timeOfDay==='night'} color={[['#c27a53','#d5a16f','#957452'],['#d7ad69','#8c9b82','#b96c4c'],['#b9c6a6','#d7b879','#859d90']][i][j % 3]} />; })}
@@ -424,6 +479,19 @@ function World({ position, setPosition, vehicle, onDistrict, honk, onCombat, onD
       {i===1&&[-4.4,5.4].map((offset,j)=><group key={`extra-shop-${j}`} position={[d.x+offset,0,-6.2]}><mesh position={[0,.86,0]}><boxGeometry args={[2.1,1.65,1.05]} /><meshStandardMaterial color={j?'#98664a':'#527d75'} /></mesh><mesh position={[0,1.82,.56]}><boxGeometry args={[2.15,.56,.06]} /><meshStandardMaterial map={j?shopSignTextures.fashion:shopSignTextures.pharmacy} emissiveMap={j?shopSignTextures.fashion:shopSignTextures.pharmacy} emissive="#fff0c3" emissiveIntensity={timeOfDay==='night'?1.3:.05} /></mesh><mesh position={[0,1.75,0]}><boxGeometry args={[2.25,.12,1.25]} /><meshStandardMaterial color={j?'#9a4c6a':'#6d8d8b'} metalness={j?.1:.35} /></mesh></group>)}
       {i===0&&<group position={[d.x,0,-3.6]}><mesh position={[-2.2,1.7,0]}><boxGeometry args={[.34,3.4,.6]} /><meshStandardMaterial color="#9b6a42" /></mesh><mesh position={[2.2,1.7,0]}><boxGeometry args={[.34,3.4,.6]} /><meshStandardMaterial color="#9b6a42" /></mesh><mesh position={[0,3.35,0]}><boxGeometry args={[4.8,.48,.72]} /><meshStandardMaterial color="#a84637" /></mesh><Html position={[0,3.38,.42]} center distanceFactor={11}><div className="shop-sign">চকবাজার <small>OLD DHAKA</small></div></Html>{[-1,1].map(side=><group key={side} position={[side*3,0,-1]}><mesh position={[0,2.2,0]}><boxGeometry args={[2.7,.16,1.1]} /><meshStandardMaterial color={side<0?'#bd4c3d':'#d6aa4c'} /></mesh>{[-.8,-.3,.2,.7].map((x,n)=><mesh key={x} position={[x,2.2,.56]}><boxGeometry args={[.42,.17,.035]} /><meshStandardMaterial color={n%2?'#f0dbab':'#337b5c'} /></mesh>)}</group>)}</group>}
     </group>)}
+    {/* Expansion plots: original-color landmarks and larger street frontages */}
+    {Array.from({length:8},(_,i)=>{
+      const x=-53+i*15,side=i%2===0?1:-1,z=side*24;
+      return <group key={`env-plot-${i}`}>
+        <mesh position={[x,.012,z]} receiveShadow><boxGeometry args={[14,.035,11]} /><meshStandardMaterial color={i>=6?'#777e7a':'#a69d83'} roughness={.9} /></mesh>
+        {(i===1||i===3||i===5||i===6)&&<Courtyard position={[x,0,side*15]} openSide={side as 1|-1}/>}
+        <EnvironmentBuilding index={i} position={[x,0,z]} rotationY={side===1?0:Math.PI} onBounds={setEnvironmentBounds}/>
+      </group>;
+    })}
+    <group position={[45,0,-31]}>
+      <Html position={[0,10,0]} center distanceFactor={18}><div className="district-sign" style={{'--sign':'#718994'} as React.CSSProperties}><span>NEW BUSINESS DISTRICT</span><b>কর্পোরেট জোন</b><small>CORPORATE / OFFICE</small></div></Html>
+      {[-7,7].map((x,i)=><Building key={x} position={[x,0,0]} height={22+i*3} width={6} style="modern" color={i?'#8a9da4':'#7d9298'} night={timeOfDay==='night'}/>)}
+    </group>
     {/* Puran Dhaka overhead wires, bazaar awnings and dense lane poles */}
     <group>{[-29,-15].map(x=><group key={x} position={[x,0,-4.8]}><mesh position={[0,3.2,0]}><cylinderGeometry args={[.09,.13,6.4,6]} /><meshStandardMaterial color="#554c3f" /></mesh><mesh position={[0,6.35,0]}><boxGeometry args={[.65,.08,.12]} /><meshStandardMaterial color="#3b3a34" /></mesh></group>)}{[5.6,5.9,6.2].map(y=><mesh key={y} position={[-22,y,-4.8]}><boxGeometry args={[14,.025,.025]} /><meshStandardMaterial color="#252d2d" /></mesh>)}</group>
     {/* Mohammadpur flyover silhouettes and roadside rickshaw stand */}
@@ -547,11 +615,11 @@ function App() {
     <Canvas shadows camera={{ position: [position[0], 1.62, position[2]], fov: 65 }} dpr={[1,1.5]} onCreated={({gl})=>{gl.domElement.tabIndex=0;gl.domElement.style.touchAction='none';}}><World position={position} setPosition={setPosition} vehicle={vehicle} onDistrict={setDistrict} honk={honk} onCombat={attack} onDialogue={say} npcHp={npcHp} npcHits={npcHits} hostileIndex={hostileIndex} onRetaliate={retaliate} bubble={bubble} timeOfDay={timeOfDay} cameraMode={cameraMode} /></Canvas>
     <div className="grain" />
     <header className="topbar"><a className="brand" href="#"><span className="brand-mark">D</span><span>DHAKA<span className="brand-dash">—</span>DON<small>STREET LIFE SIMULATOR</small></span></a><div className="district-pill"><i /> LIVE FROM <b>{district.toUpperCase()}</b></div><button className="camera-badge" onClick={()=>setCameraMode(v=>v==='first'?'third':'first')} title="Toggle camera · V">{cameraMode==='first'?'1P':'3P'}</button><button className="icon-button time-toggle" onClick={()=>setTimeOfDay(v=>v==='day'?'evening':v==='evening'?'night':'day')} aria-label="Toggle day night cycle">{timeOfDay==='day'?'☀':timeOfDay==='evening'?'◐':'☾'}<span>{timeOfDay.toUpperCase()} · N</span></button><button className="icon-button" onClick={()=>setSoundOn(!soundOn)} aria-label="Toggle sound">{soundOn?'♫':'♪'}<span>{soundOn?'SOUND ON':'SOUND OFF'}</span></button></header>
-    <section className="mission-card"><div className="eyebrow"><span className="live-dot"/> FREE ROAM <span className="divider">/</span> PHASE 01</div><h1>Own the<br/><em>streets.</em></h1><p>Three districts. One city.<br/>Your story starts here.</p><div className="mission-district"><div className="district-number">0{districts.findIndex(d=>d.name.toLowerCase()===district.toLowerCase().replace(' ',' '))+1 || 2}</div><div><small>YOU'RE IN</small><b>{district.toUpperCase()}</b><span>{districts.find(d=>d.name.toLowerCase()===district.toLowerCase())?.bangla}</span></div></div><div className="progress"><span style={{width: district==='Puran Dhaka'?'28%':district==='Dhanmondi'?'84%':'55%'}}/></div><div className="district-track"><span>PURAN DHAKA</span><span>MOHAMMADPUR</span><span>DHANMONDI</span></div><button className="mission-button" onClick={()=>say('tea_stall')}>EXPLORE THE STREETS <b>↗</b></button></section>
+    <section className="mission-card"><div className="eyebrow"><span className="live-dot"/> FREE ROAM <span className="divider">/</span> PHASE 01</div><h1>Own the<br/><em>streets.</em></h1><p>Four districts. One city.<br/>Your story starts here.</p><div className="mission-district"><div className="district-number">0{districts.findIndex(d=>d.name.toLowerCase()===district.toLowerCase().replace(' ',' '))+1 || 2}</div><div><small>YOU'RE IN</small><b>{district.toUpperCase()}</b><span>{districts.find(d=>d.name.toLowerCase()===district.toLowerCase())?.bangla}</span></div></div><div className="progress"><span style={{width: district==='Puran Dhaka'?'28%':district==='Dhanmondi'?'84%':'55%'}}/></div><div className="district-track"><span>PURAN DHAKA</span><span>MOHAMMADPUR</span><span>DHANMONDI</span></div><button className="mission-button" onClick={()=>say('tea_stall')}>EXPLORE THE STREETS <b>↗</b></button></section>
     <aside className="stats-panel"><div className="stat-label">PLAYER STATUS <span>● ONLINE</span></div><div className="player-row"><div className="avatar">DD</div><div><b>Dhaka Rookie</b><small>NEIGHBORHOOD REGULAR</small></div><span className="rank">RANK 01</span></div><div className="stat"><div><span>HEALTH</span><b>{save.hp}<small> / 100</small></b></div><div className="health-bar"><i style={{width:`${save.hp}%`}}/></div></div><div className="stat-grid"><div className="stat-box"><span>WALLET</span><b><i>৳</i>{save.taka.toLocaleString()}</b><small>TAKA</small></div><div className="stat-box wanted"><span>WANTED</span><b>{'★'.repeat(save.wanted)}<span>{'☆'.repeat(5-save.wanted)}</span></b><small>{save.wanted?'KEEP IT LOW':'CLEAN RECORD'}</small></div></div><div className="ride-card"><div className="ride-icon">{vehicle==='cng'||vehicle==='bus'?'▰':vehicle==='motorbike'?'⌁':'◉'}</div><div><small>{vehicle ? 'CURRENT RIDE' : 'SELECTED RIDE · B TO SWITCH'}</small><b>{(vehicle ?? selectedRide).toUpperCase()}</b><span>{vehicle?'DRIVING · E TO EXIT':'PARKED · E TO HIJACK'}</span></div><span className="ride-key">E</span></div>{vehicle && <div className="radio-display"><span>ঢাকা এফএম · {radioIndex < 0 ? 'OFF AIR' : radioPresets[radioIndex].toUpperCase()}</span><b>R <small>CHANGE STATION</small></b></div>}<div className="mode-row"><span>DIALOGUE</span><div className="segmented"><button className={save.mode==='clean'?'selected':''} onClick={()=>patch({mode:'clean'})}>CLEAN</button><button className={save.mode==='raw'?'selected':''} onClick={()=>patch({mode:'raw'})}>RAW</button></div></div><div className="mode-row"><span>LANGUAGE</span><div className="segmented"><button className={save.lang==='banglish'?'selected':''} onClick={()=>patch({lang:'banglish'})}>EN</button><button className={save.lang==='bangla'?'selected':''} onClick={()=>patch({lang:'bangla'})}>বাং</button></div></div></aside>
     {message && <div className="toast">{message}</div>}
     <footer className="controls"><span className="key-group"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><small>MOVE</small></span><span className="key-group"><kbd>DRAG</kbd><small>LOOK</small></span><span className="key-group"><kbd>E</kbd><small>RIDE</small></span><span className="key-group"><kbd>V</kbd><small>1P / 3P</small></span><span className="key-group"><kbd>B</kbd><small>VEHICLE</small></span><span className="key-group"><kbd>H</kbd><small>HORN</small></span><span className="key-group"><kbd>F</kbd><small>FIGHT</small></span><span className="key-group"><kbd>LMB</kbd><small>PUNCH</small></span><span className="key-group"><kbd>R</kbd><small>RADIO</small></span><span className="key-group"><kbd>T</kbd><small>CHA</small></span><span className="control-tip">CLICK + DRAG LOOK · N TIME OF DAY</span><span className="build-version">DD · 001</span></footer>
-    <div className="map-widget"><div className="map-head"><span>LOCAL MAP</span><small>ঢাকা, বাংলাদেশ</small></div><div className="map-art"><div className="map-river"/><div className="map-road"/><div className="map-road map-cross"/><div className="map-lake"/><i className="map-pin"/><i className="map-tea"/><i className="map-traffic one"/><i className="map-traffic two"/>{vehicle&&<i className="map-ride"/>}<b className="map-label old">OLD TOWN</b><b className="map-label new">DHANMONDI LAKE</b><b className="map-label center">MOHAMMADPUR</b><span className="map-compass">N<br/>↑</span></div><div className="map-footer"><i/> YOU ARE HERE <span>23.75°N 90.36°E</span></div></div>
+    <div className="map-widget"><div className="map-head"><span>LOCAL MAP</span><small>ঢাকা, বাংলাদেশ</small></div><div className="map-art"><div className="map-river"/><div className="map-road"/><div className="map-road map-cross"/><div className="map-lake"/><i className="map-pin"/><i className="map-tea"/><i className="map-traffic one"/><i className="map-traffic two"/>{vehicle&&<i className="map-ride"/>}<i className="map-player" style={{left:`${5+(position[0]+65)/130*88}%`,top:`${8+(position[2]+35)/70*78}%`}}/><b className="map-label old">OLD TOWN</b><b className="map-label new">DHANMONDI LAKE</b><b className="map-label center">MOHAMMADPUR</b><b className="map-label corporate">CORPORATE</b><span className="map-compass">N<br/>↑</span></div><div className="map-footer"><i/> CITY GRID · 130 × 70 <span>23.75°N 90.36°E</span></div></div>
     <div className="canvas-credit">DHAKA-DON <span>·</span> BUILT FOR THE STREETS</div>
   </main>;
 }
