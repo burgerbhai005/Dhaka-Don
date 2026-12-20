@@ -138,50 +138,55 @@ function CngModel() {
 function VehicleLights({ night, width, frontZ }: { night: boolean; width: number; frontZ: number }) {
   return <group>{[-1,1].map(side=><Fragment key={side}><mesh position={[side*width/2,.82,frontZ]}><sphereGeometry args={[.13,8,6]} /><meshStandardMaterial color={night?'#fff1ba':'#b8a36a'} emissive="#ffcf70" emissiveIntensity={night?1.8:.12} /></mesh><mesh position={[side*width/2,.62,-frontZ]}><sphereGeometry args={[.09,8,6]} /><meshStandardMaterial color="#c84636" emissive="#d52d25" emissiveIntensity={night?.7:.05} /></mesh></Fragment>)}{night&&<pointLight position={[0,1,frontZ]} color="#ffd998" intensity={1.5} distance={10} decay={2} />}</group>;
 }
-const externalVehicleUrls: Partial<Record<Vehicle,string>> = {
-  rickshaw: 'https://files.catbox.moe/bib83k.glb',
-  cng: 'https://files.catbox.moe/bp0222.glb',
-  leguna: 'https://files.catbox.moe/cdpjv8.glb',
+const externalVehicleUrls: Record<Vehicle,string> = {
+  rickshaw:'https://files.catbox.moe/fxit98.glb', cng:'https://files.catbox.moe/w1pktd.glb',
+  leguna:'https://files.catbox.moe/cdpjv8.glb', bus:'https://files.catbox.moe/k6fwhl.glb',
+  motorbike:'https://files.catbox.moe/ghw197.glb',
 };
 const vehicleLoadCache = new Map<Vehicle,Promise<THREE.Group>>();
 function loadVehicleScene(type: Vehicle): Promise<THREE.Group> {
   const cached=vehicleLoadCache.get(type); if(cached) return cached;
   const loader=new GLTFLoader();
   const load=(url:string)=>new Promise<THREE.Group>((resolve,reject)=>loader.load(url,gltf=>resolve(gltf.scene),undefined,reject));
-  const promise=load(`/models/${type}.glb`).catch(()=>load(externalVehicleUrls[type]!));
+  const promise=load(externalVehicleUrls[type]).catch(()=>load(`/models/${type}.glb`));
   vehicleLoadCache.set(type,promise);
   promise.catch(()=>vehicleLoadCache.delete(type));
   return promise;
 }
-const vehicleTargetSize: Record<'rickshaw'|'cng'|'leguna',[number,number,number]> = {
-  rickshaw:[2.05,3.0,3.15], cng:[2.0,2.45,2.75], leguna:[2.15,3.0,4.5],
+const vehicleTargetSize: Record<Vehicle,[number,number,number]> = {
+  rickshaw:[2.05,3.0,3.15], cng:[2.0,2.45,2.75], leguna:[2.15,3.0,4.5], bus:[2.4,3.0,6.1], motorbike:[.9,1.8,2.0],
 };
-// Per-source yaw: normalized so each asset's nose points along gameplay forward (-Z).
-const modelYawOffset: Record<'rickshaw'|'cng'|'leguna',number> = {
-  rickshaw:Math.PI, cng:Math.PI, leguna:Math.PI,
-};
-function solidVehicleMaterial(type: 'cng'|'leguna') {
-  return new THREE.MeshStandardMaterial({color:type==='cng'?0x1ea857:0x2980d9,roughness:.78,metalness:.05,side:THREE.DoubleSide,vertexColors:false});
-}
-function normalizeVehicleScene(source: THREE.Group, type: 'rickshaw'|'cng'|'leguna') {
+// Per-source yaw offsets are intentionally centralized for easy asset-specific tuning.
+const modelYawOffset: Record<Vehicle,number> = {rickshaw:Math.PI,cng:Math.PI,leguna:Math.PI,bus:Math.PI,motorbike:Math.PI};
+function normalizeVehicleScene(source: THREE.Group, type: Vehicle) {
   const scene=source.clone(true);
   scene.traverse(node=>{
     const mesh=node as THREE.Mesh;
     if(!mesh.isMesh) return;
     mesh.castShadow=true; mesh.receiveShadow=true;
     mesh.geometry=mesh.geometry.clone();
-    mesh.geometry.computeVertexNormals();
-    mesh.geometry.deleteAttribute('color');
-    if(type==='rickshaw') {
-      const fix=(material:THREE.Material)=>{const clone=material.clone();const textured=clone as THREE.MeshStandardMaterial;textured.color?.setHex(0xffffff);if(textured.map)textured.map.colorSpace=THREE.SRGBColorSpace;textured.metalness=0;textured.roughness=.85;textured.side=THREE.DoubleSide;textured.vertexColors=false;textured.needsUpdate=true;return clone;};
-      mesh.material=Array.isArray(mesh.material)?mesh.material.map(fix):fix(mesh.material);
-    }
+    if(!mesh.geometry.attributes.normal) mesh.geometry.computeVertexNormals();
+    const configure=(sourceMaterial:THREE.Material)=>{
+      const material=sourceMaterial.clone();
+      const mat=material as THREE.MeshStandardMaterial;
+      if(mat.map){
+        mat.map.colorSpace=THREE.SRGBColorSpace;
+        mat.color?.setHex(0xffffff);
+        mat.vertexColors=false;
+        mesh.geometry.deleteAttribute('color');
+      }
+      if('metalness' in mat) mat.metalness=THREE.MathUtils.clamp(mat.metalness??0,0,.1);
+      if('roughness' in mat) mat.roughness=Math.max(.8,Math.min(.9,mat.roughness??.85));
+      if('side' in mat) mat.side=THREE.DoubleSide;
+      mat.needsUpdate=true;
+      return material;
+    };
+    mesh.material=Array.isArray(mesh.material)?mesh.material.map(configure):configure(mesh.material);
   });
   scene.updateMatrixWorld(true);
   const root=new THREE.Group();
   root.rotation.y=modelYawOffset[type];
   root.add(scene); root.updateMatrixWorld(true);
-  if(type!=='rickshaw') scene.traverse(node=>{const mesh=node as THREE.Mesh;if(mesh.isMesh){mesh.material=solidVehicleMaterial(type);mesh.material.needsUpdate=true;}});
   const bounds=new THREE.Box3().setFromObject(root); const size=bounds.getSize(new THREE.Vector3());
   const target=vehicleTargetSize[type];
   const scale=Math.min(target[0]/Math.max(size.x,.001),target[1]/Math.max(size.y,.001),target[2]/Math.max(size.z,.001));
@@ -193,21 +198,18 @@ function normalizeVehicleScene(source: THREE.Group, type: 'rickshaw'|'cng'|'legu
   root.userData.vehicleWheels=wheels;
   return root;
 }
-function LoadedVehicle({ type, night }: { type:'rickshaw'|'cng'|'leguna'; night:boolean }) {
+function LoadedVehicle({ type, night }: { type:Vehicle; night:boolean }) {
   const [source,setSource]=useState<THREE.Group|null>(null); const motion=useContext(VehicleMotionContext);
   useEffect(()=>{let active=true;loadVehicleScene(type).then(scene=>{if(active)setSource(scene);}).catch(()=>{if(active)setSource(null);});return()=>{active=false;};},[type]);
   const normalized=useMemo(()=>source?normalizeVehicleScene(source,type):null,[source,type]);
   const extents=useMemo(()=>{if(!normalized)return null;const box=new THREE.Box3().setFromObject(normalized);return {width:box.max.x-box.min.x,frontZ:box.min.z,backZ:box.max.z,height:box.max.y};},[normalized]);
   useFrame((_,dt)=>{if(normalized&&motion){for(const wheel of normalized.userData.vehicleWheels as THREE.Object3D[]){wheel.rotation.x+=motion.speed*dt/.34;}}});
-  const fallback=type==='rickshaw'?<RickshawModel />:type==='cng'?<CngModel />:<LegunaModel />;
-  const dims=type==='rickshaw'?{width:1.9,frontZ:-1.48}:type==='cng'?{width:1.95,frontZ:-1.2}:{width:2.1,frontZ:-2.0};
+  const fallback=type==='rickshaw'?<RickshawModel />:type==='cng'?<CngModel />:type==='leguna'?<LegunaModel />:type==='bus'?<LocalBusModel />:<MotorbikeModel />;
+  const dims=type==='rickshaw'?{width:1.9,frontZ:-1.48}:type==='cng'?{width:1.95,frontZ:-1.2}:type==='leguna'?{width:2.1,frontZ:-2.0}:type==='bus'?{width:2.4,frontZ:-3.05}:{width:.85,frontZ:-1.05};
   return <group>{normalized?<><primitive object={normalized} dispose={null}/>{night&&extents&&<pointLight position={[0,Math.min(1.5,extents.height*.45),extents.frontZ]} color="#ffd998" intensity={1.2} distance={10} decay={2}/>}</>:<>{fallback}<VehicleLights night={night} {...dims}/></>}</group>;
 }
 function ProceduralVehicle({ type, night }: { type: Vehicle; night: boolean }) {
-  if(type==='rickshaw'||type==='cng'||type==='leguna') return <LoadedVehicle type={type} night={night}/>;
-  const body=type==='bus'?<LocalBusModel/>:<MotorbikeModel/>;
-  const dimensions=type==='bus'?{width:2.4,frontZ:-3.05}:{width:.85,frontZ:-1.05};
-  return <group>{body}<VehicleLights night={night} {...dimensions}/></group>;
+  return <LoadedVehicle type={type} night={night}/>;
 }
 function VehicleModel({ type, night = false }: { type: Vehicle; night?: boolean }) {
   return <ProceduralVehicle type={type} night={night} />;
