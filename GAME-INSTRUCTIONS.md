@@ -28,3 +28,15 @@
 - ১৫তম ক্যাম্প আপডেটের `nx`/`nz` স্থানীয় `const`-গুলো তার নিজস্ব IIFE-তে; ১৬তম ব্লকের `nx`/`nz`-ও আলাদা IIFE-র local। global lexical collision নেই। দুই boundary একই ক্যাম্প কেন্দ্র/inner radius মেনে চলে: আগেরটি জম্বিকে 41.8 এককে ঠেলে দেয়, তাই পরেরটির `d < 41` পরীক্ষা দ্বিতীয়বার সংঘর্ষ ঘটায় না; পূর্ব গেট করিডর দুটিতেই খোলা।
 - দোকানের তাক/কাউন্টার/ঝুড়ির AABB `rects`-এ যুক্ত; `update` wrapper আগের wrapper চালিয়ে তারপর নিরাপদ সীমানা পরীক্ষা করে। `draw` wrapper আগের minimap draw-এর পরে ক্যাম্প, খাল/সেতু ও বাজার overlay করে। `job` wrapper আগের `job()`-এর ফল থাকলে সেটি অক্ষুণ্ণ রেখে, නැති হলে বাজার-তাকের interaction দেয়।
 - Syntax/build/diff-check automation-এ যাচাই করা হয়েছে। Touch interaction, minimap-এর দৃশ্যমান মাপ/লেবেল, collision feel এবং দীর্ঘ gameplay হাতে পরীক্ষা করা হয়নি।
+- মূল `sp-mi`, `sp-save`, `sp-loot`, `sp-yard`, `sp-cash`, `sp-new`, `sp-set` key-গুলো আগের ব্লকেই আছে; এই extension শুধু `sp-world` ডিফল্ট ও ঐচ্ছিক `sp-audio` প্যাক key ব্যবহার করে।
+
+## নতুন অঞ্চল, গল্পদৃশ্য ও ভবিষ্যৎ অডিও স্লট
+
+- নতুন আলাদা IIFE `index.html`-এর ১৬তম ব্লকের পরে এবং `</body>`-এর আগে যোগ হয়েছে (এই রিপোজিটরিতে `zombie-bangla.html` নেই)। পুরান ঢাকার ছাদ-ঘেঁষা সরু গলি, সিলেটের চা-টিলা/সারি, কক্সবাজারের বালু/সমুদ্র/তালগাছ—সবই Three.js-এর নিজস্ব জ্যামিতি; স্থাপনার AABB `rects` collision-এ যুক্ত। HUD ও minimap-এ তিন অঞ্চলের নাম/রঙ দেখায়।
+- আগের ছয়টি মিশন-শুরুর সংলাপ বজায় আছে; পরবর্তী মিশনে যাওয়ার সময় আগের মিশনের ছোট completion dialogue দেখায়। Click/tap, পরের লাইন, skip ও PC Enter/Space/Right Arrow/Esc কাজ করার জন্য dialog layer আছে। ফোন/ব্যাগ/শিট খোলা থাকলে update/cutscene trigger থামে। `scene()`-এর ending text-ও click-to-advance dialog-এ দেখায়।
+- `sp-world` নতুন আলাদা localStorage key, default `{version:1, unlocked:{old:1,tea:1,sea:1}, audioStatus:'প্যাক নেই'}`; পুরোনো save key বদলায় না। ভবিষ্যৎ audio pack-এর base64 data URL `sp-audio` JSON-এ key অনুযায়ী রাখা যাবে; `window.DhakaDonAudio.play(key)` ও `.statusText()` হুক দেয়। এখন কোনো ফাইল/বাইরের অডিও নেই।
+- নতুন zone fauna ছোট locally-built mesh দিয়ে তৈরি, দূরে থাকলে render/animation বন্ধ। Low/medium graphics-এ conservative pixel-ratio cap আছে; existing shadow/gfx controls বজায় থাকে।
+
+### পরীক্ষা ও সীমাবদ্ধতা
+
+- সব inline script একত্রে `node --check`, Vite production build ও `git diff --check` চালিয়ে নিশ্চিত করতে হবে। বাস্তব ডিভাইসে mobile FPS, touch/landscape, cutscene pacing, নতুন zone collision feel, দীর্ঘ gameplay/save migration এবং ElevenLabs base64 audio playback হাতে যাচাই করা হয়নি।
