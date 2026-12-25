@@ -40,3 +40,15 @@
 ### পরীক্ষা ও সীমাবদ্ধতা
 
 - সব inline script একত্রে `node --check`, Vite production build ও `git diff --check` চালিয়ে নিশ্চিত করতে হবে। বাস্তব ডিভাইসে mobile FPS, touch/landscape, cutscene pacing, নতুন zone collision feel, দীর্ঘ gameplay/save migration এবং ElevenLabs base64 audio playback হাতে যাচাই করা হয়নি।
+
+## নিজের বাড়ি, স্টোরেজ ও ব্যারিকেড হাট
+
+- নতুন আলাদা IIFE বাড়ির ভেতর দুই বসার অংশ, বারান্দা, রান্নাঘর, খাবার ঘর ও বাথরুমের দৃশ্য/পার্টিশন যোগ করে। পুরোনো আসবাব শুরুতে কাঠের/জীর্ণ; তিন ধাপে টাকা দিয়ে আপগ্রেড করা যায়। দরজা/জানালা কন্ট্রোল প্যানেল থেকে খোলা/বন্ধ হয়, বন্ধ অবস্থায় `rects`-এ collider থাকে; আলো ও ফ্যানের সুইচও একই প্যানেলে।
+- উঠানের পাশে আলমারি/বাক্সে কাঠ, খেলনা, ব্যাট, দা ও কুড়ালের জন্য storage UI আছে। নতুন গেমে `wi=4` দিয়ে হাত খালি রাখা হয়; দা/পিস্তল পাওয়ার আগ পর্যন্ত `shoot` wrapper গুলি/আঘাত ঠেকায়। আগের অস্ত্র/save key রাখা হয়েছে।
+- পাশের হাটে ব্যারিকেড, পাঁচ ধরনের দোকান, পণ্য তালিকা/বর্ণনা ও দরদামের UI আছে। লুঙ্গি/শাড়ি-ধাঁচের পোশাক ও হাতে লাঠি/ব্লেডসহ স্থানীয় NPC আছে; দুজনের কাছে দূরপাল্লার অস্ত্র দৃশ্যমান। গ্রামের দিকে খেলোয়াড় থেকে দূরের সাধারণ জম্বি কমানো হয়।
+- নতুন আলাদা `sp-home` key-তে default house inventory, doors, light/fan ও furniture upgrade state থাকে। পূর্বের `sp-mi`, `sp-save`, `sp-loot`, `sp-yard`, `sp-cash`, `sp-new`, `sp-set`, `sp-world`/`sp-audio` key সরাসরি বদলানো হয়নি।
+- আগের cutscene, তিন নতুন অঞ্চল, minimap, fauna/performance ও base64 audio slot আগের extension-এ থাকে। `say` একটি top-level `const`; তাই তাকে reassign না করে তার subtitle path-এ নতুন সংলাপ পাঠানো হয়।
+
+### পরীক্ষা সীমা
+
+- Inline script syntax, production build ও diff whitespace automation যাচাই করা হয়েছে। বাড়ির collision/দরজা toggle, market UI flow, নতুন player starting weapon flow, mobile touch/FPS, NPC render/load ও দীর্ঘ save/play session হাতে পরীক্ষা করা হয়নি। ElevenLabs ZIP/base64 pack নেই বলে বাস্তব অডিও playback-ও যাচাই করা হয়নি।
