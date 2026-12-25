@@ -989,13 +989,19 @@ birds.forEach((g,i)=>{const a=t13*.3+i,c=i<12;g.position.set((c?-200:P.x)+Math.c
 </script>
 <script>
 // চতুর্দশ: আর্মি ক্যাম্প (IIFE, নামের সংঘর্ষ এড়াতে)
-(()=>{const X=-345,Z=60,G=new T3.Group();sc.add(G);
-const q=(c,w,h,d,x,y,z,g=G,geo=BOX)=>box(c,w,h,d,x,y,z,g,geo);
-const sub3=(x,z,p=G,y=0)=>{const g=new T3.Group();g.position.set(x,y,z);p.add(g);return g};
+(()=>{const CX=-345,CZ=60,X=CX,Z=CZ,R_IN=41,R_OUT=58,G=new T3.Group();G.position.set(CX,0,CZ);sc.add(G);
+const q=(c,w,h,d,x,y,z,g=G,geo=BOX)=>box(c,w,h,d,g===G?x-CX:x,y,g===G?z-CZ:z,g,geo);
+const sub3=(x,z,p=G,y=0)=>{const g=new T3.Group();g.position.set(p===G?x-CX:x,y,p===G?z-CZ:z);p.add(g);return g};
 const solid=(x,z,w,d)=>rects.push([x-w/2,z-d/2,x+w/2,z+d/2]);
 const wall=(c,w,h,d,x,z)=>{q(c,w,h,d,x,h/2,z);solid(x,z,w,d)};
-const sign=(t,x,y,z,w=8)=>{const c=document.createElement('canvas');c.width=512;c.height=96;const k=c.getContext('2d');k.fillStyle='#16351f';k.fillRect(0,0,512,96);k.fillStyle='#fff';k.font='bold 54px Hind Siliguri';k.textAlign='center';k.fillText(t,256,68);const m=new T3.Mesh(new T3.PlaneGeometry(w,w*.19),new T3.MeshBasicMaterial({map:new T3.CanvasTexture(c),side:2}));m.position.set(x,y,z);G.add(m);return m};
+const sign=(t,x,y,z,w=8)=>{const c=document.createElement('canvas');c.width=512;c.height=96;const k=c.getContext('2d');k.fillStyle='#16351f';k.fillRect(0,0,512,96);k.fillStyle='#fff';k.font='bold 54px Hind Siliguri';k.textAlign='center';k.fillText(t,256,68);const m=new T3.Mesh(new T3.PlaneGeometry(w,w*.19),new T3.MeshBasicMaterial({map:new T3.CanvasTexture(c),side:2}));m.position.set(x-CX,y,z-CZ);G.add(m);return m};
 q('#9a8763',80,.14,80,X,.04,Z);q('#8b7a55',96,.12,7,X+88,.03,Z);
+// ১০টি সামরিক প্রতিরক্ষা ভবন: অলিভ দেয়াল, ছাদের ট্রিম, বাইরের রিসেসড জানালা ও কঠিন AABB। পূর্ব গেট খোলা থাকে।
+const defense=[[-30,-49,'n'],[-10,-49,'n'],[10,-49,'n'],[30,-49,'n'],[-30,49,'s'],[-10,49,'s'],[10,49,'s'],[30,49,'s'],[-49,-16,'w'],[-49,16,'w']];
+for(const[ox,oz,face]of defense){const wx=CX+ox,w=10.5,d=8.5,h=6.4,outer=face==='n'?oz-4.3:face==='s'?oz+4.3:ox-5.3;
+q('#596044',w,h,d,wx,3.2,CZ+oz);q('#343d2c',w+.65,.4,d+.65,wx,h+.15,CZ+oz);q('#78805a',w+.25,.18,d+.25,wx,h+.38,CZ+oz);solid(wx,CZ+oz,w,d);
+for(const along of[-2.8,2.8]){if(face==='n'||face==='s'){q('#252d28',1.9,1.35,.16,wx+along,3.65,CZ+outer);q('#847c5f',2.25,.12,.25,wx+along,2.94,CZ+outer)}else{q('#252d28',.16,1.35,1.9,wx+outer,3.65,CZ+oz+along);q('#847c5f',.25,.12,2.25,wx+outer,2.94,CZ+oz+along)}}
+q('#4a513a',w+.4,.22,.4,wx,5.9,CZ+oz+(face==='n'?-4.35:face==='s'?4.35:0));}
 // ব্যারিকেড, গেট, তারের বেড়া, বালুর বস্তা
 for(const[w,d,x,z]of[[80,1,0,-40],[80,1,0,40],[1,80,-40,0],[1,34,40,-23],[1,34,40,23]]){wall('#6d6f62',w,3.2,d,X+x,Z+z);for(const y of[3.5,3.9])q('#333',w,.08,d,X+x,y,Z+z)}
 for(const s of[-1,1])for(let i=0;i<10;i++)q('#b09a68',1,.45,1.6,X+43+i%2*.2,.25+(i/5|0)*.45,Z+s*(7+i%5*1.7),G);
@@ -1004,7 +1010,10 @@ sign('সেনা ক্যাম্প · নিরাপদ এলাকা',
 const guards=[];
 for(const a of[-36,36])for(const b of[-36,36]){for(const u of[-1.5,1.5])for(const v of[-1.5,1.5])q('#5d4030',.3,6,.3,X+a+u,3,Z+b+v);q('#7a5a38',4,.3,4,X+a,6,Z+b);q('#3d4a2c',4.6,.3,4.6,X+a,9,Z+b);for(const u of[-1.9,1.9])q('#3d4a2c',.2,.9,4,X+a+u,6.6,Z+b);solid(X+a,Z+b,3.4,3.4)}
 // ঘর: একতলা ও দোতলা
-[-28,-14,0,14,28].forEach((x,i)=>{const f=1+i%2,c=['#c9b58f','#a9b7a0','#c7a28b','#9fb0bd','#d2c27e'][i],z=Z+27;wall(c,10,3*f,8,X+x,z);q('#7a3a30',11,.4,9,X+x,3*f+.2,z);for(let l=0;l<f;l++){for(const u of[-3,3])q('#2b3d4a',1.6,1.2,.1,X+x+u,1.8+l*3,z-4.05);if(l)q('#555',10,.15,1.4,X+x,3,z-4.6)}q('#5a3418',1.4,2.2,.1,X+x,1.1,z-4.08)});
+[-28,-14,0,14,28].forEach((x,i)=>{const f=1+i%2,c=['#c9b58f','#a9b7a0','#c7a28b','#9fb0bd','#d2c27e'][i],z=Z+27,h=3*f;
+q('#a99b7d',9.5,.16,7.5,X+x,.12,z);for(const s of[-1,1]){q(c,.4,h,8,X+x+s*4.8,h/2,z);solid(X+x+s*4.8,z,.4,8)}q(c,10,h,.4,X+x,h/2,z-3.8);solid(X+x,z-3.8,10,.4);for(const s of[-1,1]){q(c,3.4,h,.4,X+x+s*3.3,h/2,z+3.8);solid(X+x+s*3.3,z+3.8,3.4,.4)}
+q('#7a3a30',11,.4,9,X+x,h+.2,z);for(let l=0;l<f;l++){for(const u of[-3,3])q('#2b3d4a',1.6,1.2,.1,X+x+u,1.8+l*3,z-4.05);if(l)q('#555',10,.15,1.4,X+x,3,z-4.6)}q('#5a3418',1.4,2.2,.1,X+x,1.1,z+4.08);
+const bulb=new T3.PointLight('#ffe5a8',.9,13);bulb.position.set(x,2.6,27);G.add(bulb);if(f===2){for(let n=0;n<6;n++)q('#7a5236',.9,.22,.8,X+x+3.7,1+n*.42,z-1.2-n*.5);const upper=new T3.PointLight('#fff0b8',.65,11);upper.position.set(x,5.5,27);G.add(upper)}});
 // মানুষ
 const pk=a=>a[Math.random()*a.length|0],folk=[];
 function person(x,z,o={}){const g=sub3(x,z),skin=pk(['#8d5a36','#b07a50','#c99468','#7a4a2c']),fem=o.fem,top=o.top||pk(['#d9d4c3','#2f6b8a','#8a3b5a','#3f7a4a','#c9772b','#5a4a8a','#e8e8e8','#a83232']),low=o.low||pk(['lungi','pant','pant','lungi']),lc=pk(['#2b3a55','#3a5a4a','#6a2f3a','#444','#7a6a4a']);
@@ -1016,8 +1025,8 @@ q(skin,.22,.23,.21,0,2.02,0,g,BALL);const hair=fem?'#141010':pk(['#141010','#222
 if(fem)q(hair,.2,.2,.2,0,1.98,-.22,g,BALL);else{const h=pk(['cap','beard','gamcha','','helmet']);if(o.army){q('#3d4a2c',.29,.17,.29,0,2.2,0,g,BALL)}else if(h=='cap')q('#f4f4f4',.34,.14,.34,0,2.24,0,g,CYL);else if(h=='beard')q(hair,.2,.16,.12,0,1.88,.15,g,BALL);else if(h=='gamcha')q('#c0392b',.2,.55,.1,.2,1.5,.19,g)}
 const hand=arms[1],it=o.item;if(it=='rifle'){q('#111',.1,.12,.9,0,-.7,.3,hand);q('#5a3418',.11,.16,.3,0,-.72,-.1,hand)}else if(it=='broom'){q('#8a6a42',.06,1.3,.06,0,-.8,.2,hand);q('#c9a13b',.35,.3,.12,0,-1.45,.2,hand)}else if(it=='bucket')q('#3577b5',.34,.34,.34,0,-.95,0,hand,CYL);else if(it=='basket'){q('#a8763a',.55,.25,.55,0,-.85,.15,hand,CYL);q('#3f9a3a',.4,.18,.4,0,-.68,.15,hand,BALL)}else if(it=='hammer'){q('#8a6a42',.06,.5,.06,0,-.95,.05,hand);q('#555',.3,.14,.14,0,-1.2,.05,hand)}else if(it=='cup')q('#fff',.14,.18,.14,0,-.85,.1,hand,CYL);else if(it=='book')q('#7a1f2b',.34,.06,.44,0,-.82,.2,hand);
 return{g,legs,arms,wait:Math.random()*3,to:null,it}}
-const SPOTS=[[-30,-12],[-18,-8],[-6,-13],[6,-9],[18,-12],[30,-6],[-28,6],[-10,12],[4,4],[14,14],[28,10],[-20,17],[22,18],[34,0]];
-[['করিম চাচা','broom','উঠান ঝাড়ু না দিলে রোগ ছড়াবে।'],['রহিমা খালা','basket','আজ বাগান থেকে শাক তুলছি।',1],['সুমন','bucket','টিউবওয়েলের পানি এখনো ভালো আছে।'],['মিন্টু','hammer','উত্তরের দেয়ালটা মেরামত করতেছি।'],['নাসরিন','cup','চা খাবেন? গরম আছে।',1],['মাস্টার সাহেব','book','বাচ্চাদের পড়া বন্ধ হতে দেব না।'],['জব্বার','basket','বাজারে আলুর দাম আবার বাড়ছে।'],['শিউলি','bucket','কাপড় ধুয়ে শেষ করতে পারি না।',1],['হাবিব','hammer','গেটের কবজাটা ঢিলা হইছে।'],['দাদু','cup','যুদ্ধ দেখছি, এই জম্বিও পার হবে।'],['রনি','book','রেডিওতে ভ্যাকসিনের খবর শুনলাম।'],['ফাতেমা','broom','রাতে গেটের কাছে যাবেন না।',1]].forEach(([n,item,line,fem],i)=>{const[x,z]=SPOTS[i];folk.push({n,line,...person(X+x,Z+z,{item,fem,long:!fem&&i%3==0})})});
+const XSP=[[-30,-12],[-18,-8],[-6,-13],[6,-9],[18,-12],[30,-6],[-28,6],[-10,12],[4,4],[14,14],[28,10],[-20,17]];
+[['মফিজ (দোকানদার)','rifle','বন্দুক আর শুকনা রসদ সব হিসাব করে দিচ্ছি।'],['সেলিম (সেলসম্যান)','basket','কাউন্টারে আসেন, ভালো মাল দেখাই।'],['বাবুর্চি','bucket','রান্নাঘরে গরম ভাত আছে, সবাইকে খাওয়াব।'],['ওয়েটার','cup','চা-টা টেবিলে দিয়ে আসি।'],['মিস্ত্রি','hammer','দেয়াল আর ছাদের কাজ দেখে দিচ্ছি।'],['খোকন','broom','দোকানের সামনের উঠানটা পরিষ্কার রাখি।'],['চান মিয়া','book','রেডিওর খবর আর রসদের খাতা আমার কাছে।'],['আকলিমা','basket','সবজি আর ওষুধ আলাদা করে রেখেছি।',1],['রোজিনা','cup','চা গরম আছে, একটু বসেন।',1],['কাদের','rifle','পূর্ব গেটের দিকে চোখ রাখছি।'],['তপন','broom','ব্যারাকের পাশটা পরিষ্কার করছি।'],['হালিম','hammer','কাঠের দোকানের তাকগুলো আজ ঠিক করব।']].forEach(([n,item,line,fem],i)=>{const[x,z]=XSP[i];folk.push({n,line,...person(X+x,Z+z,{item,fem,long:!fem&&i%3==0})})});
 const army={top:'#4b5d34',low:'pant',army:1,item:'rifle'};
 for(const a of[-36,36])for(const b of[-36,36]){const s=person(X+a,Z+b,army);s.g.position.y=6.15;guards.push(s)}
 for(const[x,z]of[[37,-6],[37,6],[0,-2],[-30,0]]){const s=person(X+x,Z+z,army);guards.push(s);folk.push({n:'সৈনিক',line:x>30?'ভেতরে ঢুকুন, এখানে আপনি নিরাপদ।':'ডিউটিতে আছি। সন্দেহজনক কিছু দেখলে জানাবেন।',...s,stay:1})}
@@ -1036,22 +1045,30 @@ for(let i=0;i<14;i++){const m=q('#8a5a30',.35,3.5,.35,cx-6+i%7*.42,.4+(i/7|0)*.3
 q('#6b3f1f',1.8,2.6,.7,cx+1,1.3,z-3.8);q('#6b3f1f',2,.5,3,cx+5.5,.45,z-2.5);q('#c94f6d',1.8,.2,2.2,cx+5.5,.8,z-2.3);q('#a8763a',2,.12,1.2,cx,1,z+.5);for(const u of[-.8,.8])q('#5d3a1c',.15,.9,.9,cx+u,.5,z+.5);for(const u of[-5,-3.5]){q('#a8763a',.8,.1,.8,cx+u,.6,z+1.5);q('#a8763a',.8,.9,.1,cx+u,1.1,z+1.15)}
 clerk(cx+2.5,z-.8,{item:'hammer'});
 const COUNTERS=[[-22,{n:'🔫 অস্ত্রের দোকান',it:[['gun','পিস্তল',400],['ammo','গুলি ৩০টা',120]]}],[0,{n:'🍛 রেস্তোরাঁ',it:[['food','ভাত-মাছ',80],['water','লাচ্ছি',30]]}],[22,{n:'🪵 কাঠের দোকান',it:[['table','টেবিল',150],['chair','চেয়ার',60],['bed','খাট',300],['shelf','আলমারি',250]]}]];
-const d2=(x,z)=>Math.hypot(P.x-x,P.z-z),job14=job;job=()=>{if(!car&&Y.buy.length&&(near_n(MX,MZ,28)||near_n(-345,60,50))&&car12())return['📦 গাড়িতে তোলো',()=>{Y.load.push(...Y.buy);Y.buy=[];say('মালামাল গাড়িতে তোলা হলো। বাড়ি যাও');save()}];if(!car&&Y.load.length&&yard()&&car12())return['📦 বাড়িতে মাল নামাও',unload];if(!car){const c=COUNTERS.find(c=>d2(X+c[0],Z-24)<4.5);if(c)return[c[1].n,()=>shop(c[1])];const f=folk.find(f=>d2(f.g.position.x,f.g.position.z)<2.2);if(f)return['💬 '+f.n,()=>say(f.n+': '+f.line)]}return job14()};
+const d2=(x,z)=>Math.hypot(P.x-x,P.z-z),job14=job;job=()=>{if(!car&&Y.buy.length&&(near_n(MX,MZ,28)||near_n(-345,60,50))&&car12())return['📦 গাড়িতে তোলো',()=>{Y.load.push(...Y.buy);Y.buy=[];say('মালামাল গাড়িতে তোলা হলো। বাড়ি যাও');save()}];if(!car&&Y.load.length&&yard()&&car12())return['📦 বাড়িতে মাল নামাও',unload];if(!car){const f=folk.find(f=>d2(f.g.position.x+X,f.g.position.z+Z)<2.3);if(f)return['💬 '+f.n,()=>say(f.n+': '+f.line)];const c=COUNTERS.find(c=>d2(X+c[0],Z-24)<4.5);if(c)return[c[1].n,()=>shop(c[1])]}return job14()};
 // চলাফেরা ও পাহারা
 const shots=[];let t=0,gunT=0,chat=8;const up14=update;update=dt=>{up14(dt);t+=dt;
 for(let i=shots.length;i--;)if((shots[i][1]-=dt)<0){G.remove(shots[i][0]);shots.splice(i,1)}
 const far=d2(X,Z);G.visible=far<170;
 const enemy=zs.filter(o=>!o.big&&Math.abs(o.x-X)<58&&Math.abs(o.z-Z)<58);
-if((gunT-=dt)<0&&enemy.length){const target=enemy.map(o=>({o,s:guards.reduce((a,b)=>Math.hypot(a.g.position.x-o.x,a.g.position.z-o.z)<Math.hypot(b.g.position.x-o.x,b.g.position.z-o.z)?a:b)})).filter(v=>Math.abs((v.o.y||0)-(v.s.g.position.y+1.3))<4.5).sort((a,b)=>Math.hypot(a.s.g.position.x-a.o.x,a.s.g.position.z-a.o.z)-Math.hypot(b.s.g.position.x-b.o.x,b.s.g.position.z-b.o.z))[0];if(target){gunT=.32;const{o,s}=target,p=s.g.position,dx=o.x-p.x,dz=o.z-p.z,dy=(o.y||0)+1.25-(p.y+1.3),len=Math.hypot(dx,dy,dz),mid=new T3.Vector3(p.x+dx/2,p.y+1.3+dy/2,p.z+dz/2),line=q(new T3.MeshBasicMaterial({color:'#fff5a8',toneMapped:false}),.085,.085,len,mid.x,mid.y,mid.z);line.lookAt(o.x,(o.y||0)+1.25,o.z);shots.push([line,.13]);s.arms[1].rotation.x=-1.55+Math.sin(t*35)*.2;const muzzle=q(new T3.MeshBasicMaterial({color:'#fff2a6',toneMapped:false}),.32,.32,.32,p.x+dx/len*.8,p.y+1.3+dy/len*.8,p.z+dz/len*.8,G,BALL);shots.push([muzzle,.06]);if(far<105)noise(.14,1600,.45);const before=o.hp;hit(o,2);if(o.hp<before)splat(o.x,o.z,2)}}
+if((gunT-=dt)<0&&enemy.length){const target=enemy.map(o=>({o,s:guards.reduce((a,b)=>Math.hypot(a.g.position.x+CX-o.x,a.g.position.z+CZ-o.z)<Math.hypot(b.g.position.x+CX-o.x,b.g.position.z+CZ-o.z)?a:b)})).filter(v=>Math.abs((v.o.y||0)-(v.s.g.position.y+1.3))<4.5).sort((a,b)=>Math.hypot(a.s.g.position.x+CX-a.o.x,a.s.g.position.z+CZ-a.o.z)-Math.hypot(b.s.g.position.x+CX-b.o.x,b.s.g.position.z+CZ-b.o.z))[0];if(target){gunT=.32;const{o,s}=target,p=s.g.position,sx=p.x+CX,sz=p.z+CZ,dx=o.x-sx,dz=o.z-sz,dy=(o.y||0)+1.25-(p.y+1.3),len=Math.hypot(dx,dy,dz)||1,mid=new T3.Vector3(sx+dx/2,p.y+1.3+dy/2,sz+dz/2),line=q(new T3.MeshBasicMaterial({color:'#fff5a8',toneMapped:false}),.085,.085,len,mid.x,mid.y,mid.z);line.lookAt(o.x,(o.y||0)+1.25,o.z);shots.push([line,.13]);s.arms[1].rotation.x=-1.55+Math.sin(t*35)*.2;const muzzle=q(new T3.MeshBasicMaterial({color:'#fff2a6',toneMapped:false}),.32,.32,.32,sx+dx/len*.8,p.y+1.3+dy/len*.8,sz+dz/len*.8,G,BALL);shots.push([muzzle,.06]);if(far<105)noise(.14,1600,.45);const before=o.hp;hit(o,2);if(o.hp<before)splat(o.x,o.z,2)}}
 if(!G.visible)return;
-for(const f of folk){const p=f.g.position,z0=enemy.find(o=>Math.hypot(o.x-p.x,o.z-p.z)<4);
-if(z0){f.g.rotation.y=Math.atan2(z0.x-p.x,z0.z-p.z);f.arms[1].rotation.x=-1.5+Math.sin(t*14)*.8;z0.hp-=dt;continue}
-if(f.stay||d2(p.x,p.z)<2.5){f.legs.forEach(l=>l.rotation.x=0);continue}
+for(const f of folk){const p=f.g.position,z0=enemy.find(o=>Math.hypot(o.x-(p.x+CX),o.z-(p.z+CZ))<9&&Math.abs((o.y||0)-p.y)<3.5);
+if(z0){f.g.rotation.y=Math.atan2(z0.x-(p.x+CX),z0.z-(p.z+CZ));f.arms[1].rotation.x=-1.5+Math.sin(t*14)*.8;z0.hp-=dt;if(z0.hp<=0)hit(z0,1);continue}
+if(f.stay||d2(p.x+CX,p.z+CZ)<2.5){f.legs.forEach(l=>l.rotation.x=0);continue}
 if(f.wait>0){f.wait-=dt;f.arms[1].rotation.x=f.it?-.5+Math.sin(t*5+p.x)*.45:0;f.legs.forEach(l=>l.rotation.x=0);continue}
-if(!f.to){const s=pk(SPOTS);f.to=[X+s[0],Z+s[1]]}
+if(!f.to){const s=pk(XSP);f.to=[s[0],s[1]]}
 const dx=f.to[0]-p.x,dz=f.to[1]-p.z,l=Math.hypot(dx,dz);if(l<.4){f.to=null;f.wait=3+Math.random()*6;continue}
 p.x+=dx/l*1.4*dt;p.z+=dz/l*1.4*dt;f.g.rotation.y=Math.atan2(dx,dz);const w=Math.sin(t*6+p.z)*.55;f.legs[0].rotation.x=w;f.legs[1].rotation.x=-w;f.arms[0].rotation.x=-w*.7;f.arms[1].rotation.x=f.it?-.3:w*.7}
 if(far<45&&(chat-=dt)<0){chat=14;const f=pk(folk);say(f.n+': '+f.line)}};
+// পঞ্চদশ: অভ্যন্তরীণ নিরাপদ বলয়, পূর্ব গেটের করিডর ও সংক্ষিপ্ত প্রতিরক্ষা ট্রেসার।
+const campHits=[];let campFireT=.2;const update15=update;update=dt=>{update15(dt);
+for(let i=campHits.length-1;i>=0;i--){const h=campHits[i];h.t-=dt;if(h.t<=0){sc.remove(h.line);h.line.geometry.dispose();h.line.material.dispose();campHits.splice(i,1)}}
+const dx=P.x-CX,dz=P.z-CZ,playerCamp=Math.hypot(dx,dz)<140;
+for(const o of [...zs]){if(!zs.includes(o)||o.big)continue;const dx=o.x-CX,dz=o.z-CZ,d=Math.hypot(dx,dz),inv=d||1,nx=dx/inv,nz=dz/inv,gateCorridor=Math.abs(dz)<8&&dx>0&&dx<R_OUT+8;
+if(d<R_IN&&!gateCorridor){const push=R_IN+.8;o.x=CX+nx*push;o.z=CZ+nz*push;o.hp-=dt*1.5;if(o.hp<=0)hit(o,1)}else if(d>R_IN&&d<R_OUT&&!gateCorridor)o.hp-=dt*.08;if(o.hp<=0&&zs.includes(o))hit(o,1)}
+if(playerCamp&&(campFireT-=dt)<=0){campFireT=.42;const target=zs.filter(o=>!o.big&&Math.hypot(o.x-CX,o.z-CZ)<R_OUT+16).sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z))[0];if(target){const s=guards.reduce((a,b)=>Math.hypot(a.g.position.x+CX-target.x,a.g.position.z+CZ-target.z)<Math.hypot(b.g.position.x+CX-target.x,b.g.position.z+CZ-target.z)?a:b),p=s.g.position,sx=p.x+CX,sz=p.z+CZ,from=new T3.Vector3(sx,p.y+1.3,sz),to=new T3.Vector3(target.x,(target.y||0)+1.2,target.z),line=new T3.Line(new T3.BufferGeometry().setFromPoints([from,to]),new T3.LineBasicMaterial({color:'#ffd27a',transparent:true,opacity:.95,toneMapped:false}));sc.add(line);campHits.push({line,t:.11});s.g.rotation.y=Math.atan2(target.x-sx,target.z-sz);s.arms[1].rotation.x=-1.5;hit(target,1)}}
+};
 })();
 </script>
 </body></html>
