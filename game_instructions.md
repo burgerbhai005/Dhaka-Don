@@ -31,3 +31,14 @@ Browser console-এ `window.__dhakaDebug` ব্যবহার করা যা
 ## যাচাই
 
 Inline scripts আলাদাভাবে `node --check`, নতুন IIFE-তে ESLint `no-undef`/`no-redeclare`/`no-const-assign`, storage/DOM/getter/yard assertions, `npm run build` এবং `git diff --check` চালানো হয়েছে। এগুলো browser gameplay test-এর বিকল্প নয়। হাতে পরীক্ষা এখনও দরকার: corrupt/partial save ও reset, বৃষ্টি-ঠান্ডা-ওষুধ cooldown, চার ধরনের গাড়ির braking/damage, district map bounds/zombie density, bank alarm ও squad cover/healing, এবং মোবাইল landscape touch/FPS দীর্ঘ session।
+
+## এই পরিবর্তনের অবস্থা (২০২৬-১২-২০)
+
+- Ground-floor `inside(i)` generation-এ দূরবর্তী interiors lazy; player কাছে গেলে তৈরি হয় এবং interior rects distance অনুযায়ী collision-এ যুক্ত/বাদ হয়। `B[0]`-এর ঘর আগে থেকেই তৈরি থাকে। Ground-floor home furnishings-এর বর্তমান `FIT.home` এখনও সীমিত—carpet, curtains, ceiling fan/light, sink/mirror, pots ও সব requested room dressing সম্পূর্ণ নয়। `sp-19` furniture move/rotate save বজায় আছে; furniture collision-এর পূর্ণ synchronization এখনো নিশ্চিত নয়।
+- Towers-এর বিদ্যমান `sp-21` flow-তে floor-ভিত্তিক দরজা, persisted hits/break state, loot categories, close-range loot visibility এবং first entry zombie spawn যোগ হয়েছে। অন্যান্য building-এর জন্য experimental upper-floor layer `sp-23` যোগ হয়েছে: building category অনুযায়ী room props, door damage, loot, first-entry zombies, stair interaction এবং nearby lazy floor generation। `sp-23` reset cleanup key-তে অন্তর্ভুক্ত।
+- `__dhakaInteriorDebug.state()`, `.enter(i,f)` এবং `.exit()` upper-floor layer inspect/test করতে পারে। এটি বিদ্যমান `window.__dhakaDebug` API-কে replace করে না।
+- সতর্কতা: upper-floor layer-এর geometry/collision/exit path বাস্তব browser-এ এখনো playtest করা হয়নি; বিশেষ করে building-name category mapping, stair positioning, multi-floor transition, collision clipping, door gun-hit detection এবং reset/save round-trip যাচাই বাকি। `sp-23` reset cleanup-এ যুক্ত, কিন্তু malformed/partial save recovery integration আলাদাভাবে browser-এ নিশ্চিত করতে হবে।
+
+## এই turn-এর validation সীমা
+
+সব inline script ব্লক আলাদা করে `node --check`-এ parse হয়েছে (৩১টি script, ০ syntax error); `git diff --check`-ও চালানো হয়েছে। এগুলো শুধু syntax/whitespace validation। Browser gameplay, rendering/FPS, save reload, interaction paths, mobile touch এবং `npm run build` চালানো বা যাচাই করা হয়নি। উপরের অসম্পূর্ণ বিষয়গুলোকে done বলে ধরা যাবে না।

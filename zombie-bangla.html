@@ -54,7 +54,7 @@ for(const[t,a]of by){const g=new T3.BufferGeometry();['position','normal','uv'].
 const NM=['নিজের বাড়ি','আলমের দোকান','মা ফার্মেসী','নবাব বিরিয়ানি','চায়ের টং','রঙধনু ক্লথ স্টোর','থানা','মোবাইল সার্ভিসিং','মিষ্টিমুখ','ঝটপট ডেলিভারি','স্টাইল সেলুন','করিম গ্যারেজ','কাঁচাবাজার','বই ঘর','শাহী কাচ্চি ঘর','চলো রাইড অফিস','খাজা স্টোর','কোচিং সেন্টার','ফলের আড়ত','টেইলার্স','হার্ডওয়্যার','স্কুল','কমিউনিটি সেন্টার','হাসপাতাল'];
 const PAL=['#d9798a','#e8c27a','#b5533c','#8fc3b5','#efe3cc','#d99a6c','#9fb4cf','#f0b7a4'];
 const FC={},COMMON=[1,3,4,5,7,8,9,10,14,16,18,19,20];
-const B=Array.from({length:60},(_,i)=>{const name=i<24?NM[i]:NM[COMMON[i%13]],row=i/10|0,x=[-92,-79,-46,-33,-19,19,33,46,79,92][i%10],z=[-14,14,-38,38,-61,61][row],f=z<0?1:-1,col=PAL[(i*3+row)%8],h=5+(i*7%4)*2.6,brick=col=='#b5533c';
+const BUILDING_RECT_START=rects.length;const B=Array.from({length:60},(_,i)=>{const name=i<24?NM[i]:NM[COMMON[i%13]],row=i/10|0,x=[-92,-79,-46,-33,-19,19,33,46,79,92][i%10],z=[-14,14,-38,38,-61,61][row],f=z<0?1:-1,col=PAL[(i*3+row)%8],h=5+(i*7%4)*2.6,brick=col=='#b5533c';
 const up=new T3.Group();sc.add(up);
 const face=FC[col+h]||(FC[col+h]=paint(256,256,g=>{g.fillStyle=col;g.fillRect(0,0,256,256);if(brick){g.fillStyle='#0003';for(let y=0;y<256;y+=10){g.fillRect(0,y,256,2);for(let u=y%20;u<256;u+=24)g.fillRect(u,y,2,10)}}
 g.fillStyle='#6b4a3a22';for(let k=0;k<26;k++)g.fillRect(R()*250,R()*250,3+R()*10,8+R()*30);
@@ -70,7 +70,8 @@ box('#b9a58a',10.6,.06,9.6,x,.03,z);box('#7a5236',4,1.1,.9,x-2.5,.55,z-f*2);wall
 box('#5d4030',.6,2.4,4,x+4.7,1.2,z-f);for(let k=0;k<12;k++)box(pick(['#c8323c','#e9b824','#2f8f4e','#3567b0','#fff']),.4,.4,.4,x+4.3,.6+(k%3)*.7,z-f+(k/3|0)-1.5);
 for(let y=6;y<h+2;y+=2.6){box('#8a7d70',4,.18,1.1,x-2.5,y,z+f*5.5,up);box('#3b3430',4,.7,.08,x-2.5,y+.45,z+f*6,up);box('#d9d6cc',1,.6,.5,x+3.8,y+.6,z+f*5.2,up)}
 for(let k=0;k<5;k++)box(pick(['#c8323c','#2f8f4e','#e9b824','#fff']),.8,.9,.05,x-4+k,4.4+h,z+2,up);box('#3b3430',6,.05,.05,x-2,4.9+h,z+2,up);
-bake(up);return{name,x,z,f,up}});
+bake(up);return{name,x,z,f,h,up}});
+const BUILDING_RECTS=rects.slice(BUILDING_RECT_START);
 // গাছ, খুঁটি, তার
 for(let i=-102;i<=102;i+=13){if(Math.abs(i)<11||Math.abs(Math.abs(i)-63)<8)continue;for(const e of[-8,8]){
 if(i%2){box('#5d4330',.4,3,.4,i+6,1.5,e);for(let k=0;k<4;k++)box(k%2?'#c4452e':'#45752f',1.4,1.1,1.4,i+6+R()*2-1,3.3+R(),e+R()*2-1,sc,BALL)}else{box('#4d4742',.25,7,.25,i+6,3.5,e);wall(i+6,e,.3,.3)}}}
@@ -503,9 +504,9 @@ for(let v=6;v<h+2;v+=2.6)for(let x=-4.4;x<=-.6;x+=.55)q('#2e2a28',.06,.65,.06,x,
 q(pick(['#222','#2463a8','#eee']),1.8,1.4,1.8,-3,y+1.2,-2,CYL);q('#888',.07,2.4,.07,2,y+1.4,2);for(const v of[1.8,2.3])q('#888',.9,.05,.05,2,y+v,2);
 const board=q(pick(C),.9,.9,.1,2.7,.6,6.2);board.rotation.x=-.2;q('#fff',.65,.25,.02,2.7,.75,6.33);q('#2f6b3a',.6,.8,.6,-3.2,.4,6,CYL);q('#222',.7,.1,.7,-3.2,.85,6,CYL);
 bake(g);b.up.add(g);const lamp=box(GLOW(i?'#ffd21f':'#35ff8a'),.6,.6,.6,b.x+4,y+1,b.z,b.up);return{g,lamp}});
-const INN=[];
-function inside(i){if(INN[i])return INN[i];const b=B[i],g=new T3.Group(),n=b.name.normalize(),k=(CAT.find(c=>c[1].test(n))||['cloth'])[0];FIT[k](kit(g,b));bake(g);sc.add(g);return INN[i]=g}
-B.forEach((b,i)=>inside(i).visible=false);
+const INN=[],INN_RECTS=[],INN_ACTIVE=[];
+function inside(i){if(INN[i])return INN[i];const b=B[i],g=new T3.Group(),n=b.name.normalize(),k=(CAT.find(c=>c[1].test(n))||['cloth'])[0],r0=rects.length;FIT[k](kit(g,b));bake(g);INN_RECTS[i]=rects.splice(r0);sc.add(g);INN_ACTIVE[i]=false;return INN[i]=g}
+inside(0).visible=false;
 const homeB=()=>B.find(b=>Math.abs(P.x-b.x)<5.3&&Math.abs(P.z-b.z)<4.8);
 const draw6=draw;draw=()=>{B.forEach((b,i)=>{const d=Math.hypot(P.x-b.x,P.z-b.z);INN[i].visible=d<22;EXT[i].g.visible=d<70;EXT[i].lamp.visible=i==0||drops.some(q=>Math.abs(q.x-b.x-2)<.1&&q.z==b.z)});draw6()};
 const render6=ren.render.bind(ren);ren.render=(s,c)=>render6(s,c);
@@ -517,7 +518,7 @@ const gun=new T3.Group();cam.add(gun);
 const GUNS=[[['#222',.09,.13,.45,0,0,0],['#333',.08,.2,.1,0,-.13,.15]],[['#222',.1,.1,.9,0,.03,-.15],['#7a4a28',.13,.13,.3,0,-.04,-.2],['#7a4a28',.1,.16,.3,0,-.08,.3]],[['#2d3128',.12,.15,.7,0,0,0],['#111',.05,.05,.4,0,.03,-.5],['#111',.08,.3,.12,0,-.2,-.05]],[['#2f6b3a',.14,.3,.14,0,0,0],['#e8e2d0',.05,.14,.05,0,.2,0],['#ff7a00',.09,.09,.09,0,.3,0]]].map(p=>{const g=new T3.Group();for(const a of p)box(...a,g);box('#b07a50',.13,.13,.45,.03,-.16,.4,g);gun.add(g);return g});
 // রাস্তা ও মেঝের টেক্সচার
 for(const c of['#4a474d','#9d9282','#b9a58a','#8f8a78']){const m=MC[c];if(!m)continue;const t=paint(128,128,g=>{g.fillStyle='#fff';g.fillRect(0,0,128,128);for(let i=0;i<900;i++){g.fillStyle=pick(['#0002','#0001','#0003']);g.fillRect(R()*128,R()*128,2+R()*3,2+R()*3)}}).map;t.wrapS=t.wrapT=T3.RepeatWrapping;t.repeat.set(24,24);m.map=t;m.needsUpdate=true}
-B.forEach((b,i)=>box('#d8d0c0',10.6,.1,9.6,b.x,3.3,b.z,INN[i]));
+if(INN[0])box('#d8d0c0',10.6,.1,9.6,B[0].x,3.3,B[0].z,INN[0]);
 sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-35,right:35,top:35,bottom:-35,far:150});sc.add(sun.target);
 let shade;
 const render7=ren.render.bind(ren);ren.render=(s,c)=>{const hi=set5.gfx==2;if(hi!==shade){shade=hi;ren.shadowMap.enabled=hi;sun.castShadow=hi;sc.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=hi;[].concat(m.material).forEach(a=>a.needsUpdate=true)}})}
@@ -1167,6 +1168,8 @@ const sofa=(x,z)=>{it(x,z,'সোফা',()=>{const c=n?'#2f7a6a':'#8a4a3a';b(c,
 const art=(x,y,z,c)=>it(x,z,'ছবি',()=>{b(D,1.1,.8,.06,x,y,z);b(c,.95,.65,.08,x,y,z);b('#f4d35e',.22,.22,.1,x+.22,y+.14,z,BALL);b('#2f6b3a',.95,.22,.09,x,y-.2,z)});
 it(0,0,'কার্পেট',()=>{b(n?'#a8323c':'#8a6a4a',2.8,.02,2,0,.11,0);b('#e8dcc0',2.4,.025,1.6,0,.115,0);b(n?'#a8323c':'#7a4a3a',2,.03,1.2,0,.12,0)},'rug');
 for(const a of[-2.8,2.8])it(a,rz<-5?3:4,'ফুলের টব',()=>{b('#a0522d',.45,.45,.45,a,.33,rz<-5?3:4,CYL);b('#2f8a3a',.6,.7,.6,a,.85,rz<-5?3:4,BALL)});
+if(k=='l1'||k=='l2'||k=='sit'||k=='din')for(const a of[-2.5,2.5])it(a,-4.5,'জানালার পর্দা',()=>{b('#6b4224',1.8,.07,.08,a,2.55,-4.55);for(const s of[-1,1]){b(n?'#3c7180':'#bd5a58',.52,1.5,.12,a+s*.48,1.75,-4.55);b('#e8dcc0',.12,1.5,.14,a+s*.12,1.75,-4.54)}},'curtain');
+if(k=='l1'||k=='l2')it(k=='l1'?2.6:-2.6,2,'বুকশেলফ',()=>{b(D,1.2,2.2,.55,k=='l1'?2.6:-2.6,1.1,2);for(const y of[.55,1.1,1.65]){b(W,1.08,.07,.5,k=='l1'?2.6:-2.6,y,2);for(let j=0;j<4;j++)b(['#c8323c','#3567b0','#3f7a4a','#c98a28'][j],.18,.34,.35,(k=='l1'?2.6:-2.6)-.36+j*.24,y+.19,2)}} ,'shelf');
 if(k=='l1'){bed(-1.6,-2);almirah(1.9,-4);table(2.3,1,1,1,()=>b('#c0392b',.3,.4,.3,2.3,1.07,1,CYL));chair(2.3,2,-1);art(0,2,-4.7,'#7ab8d9')}
 if(k=='l2'){bed(1.6,-2);almirah(-1.9,-4);table(-2.3,.5,1.4,.8,()=>{for(let i=0;i<4;i++)b(['#c0392b','#2f6b8a','#f1c232','#3f7a4a'][i],.5,.09,.36,-2.5,.92+i*.09,.5)});chair(-2.3,1.3,-1);art(0,2,-4.7,'#e8a0b0')}
 if(k=='sit'){sofa(0,-3.4);table(0,-1.8,1.4,.7,()=>{for(const a of[-.3,.3])b('#fff',.14,.16,.14,a,.95,-1.8,CYL)});chair(-2.3,-1,1);chair(2.3,-1,1);it(2.9,1,'টিভি',()=>{b(W,.6,.6,1.8,2.9,.3,1);b('#111',.1,.95,1.55,2.9,1.15,1);b('#3a7fb0',.04,.8,1.4,2.83,1.15,1)});art(-1,2.1,-4.7,'#9ad0c0');b('#fff',.7,.7,.06,1.3,2.3,-4.7);b('#111',.05,.3,.1,1.3,2.4,-4.7)}
@@ -1289,9 +1292,9 @@ const spot=a=>a.put?[a.put[1],a.put[2],a.put[3]]:[a.o.position.x,a.o.position.z,
 function cancel(){const a=carry19;if(!a||!from)return;const[x,z,r]=from;if(a.put){a.put[1]=x;a.put[2]=z;a.put[3]=r}else{a.o.position.x=x;a.o.position.z=z;a.o.rotation.y=r}drop()}
 const all=()=>(window.ITEMS16||[]).concat(Y.put.map((p,i)=>({put:p,o:{position:{x:p[1],z:p[2]}},name:NAME[p[0]]})));
 const find=()=>all().map(a=>{const dx=a.o.position.x-P.x,dz=a.o.position.z-P.z,d=Math.hypot(dx,dz);return[a,d-(d?(dx*Math.sin(yaw)+dz*Math.cos(yaw))/d:0)*.8+(a.name=='কার্পেট'?.7:0),d]}).filter(a=>a[2]<3).sort((a,b)=>a[1]-b[1])[0]?.[0];
-function drop(){const a=carry19;if(!a)return;carry19=null;if(a.put){drawPut()}else POS16[a.id]=[a.o.position.x,a.o.position.z,a.o.rotation.y];say(a.name+' রাখা হলো');save()}
+function drop(){const a=carry19;if(!a)return;carry19=null;window.__movingDecor=null;if(a.put){drawPut()}else POS16[a.id]=[a.o.position.x,a.o.position.z,a.o.rotation.y];say(a.name+' রাখা হলো');save()}
 function grab(){if(!run||car)return;if(carry19)return drop();const a=find();if(!a)return say('সরানোর মতো জিনিসের কাছে যাও');
-if(a.put){const i=Y.put.indexOf(a.put);carry19={put:a.put,name:a.name,o:null,i}}else carry19=a;from=spot(carry19);dist=1.7;say(a.name+' ধরেছ। হেঁটে নিয়ে যাও, আবার চাপলে রাখবে')}
+if(a.put){const i=Y.put.indexOf(a.put);carry19={put:a.put,name:a.name,o:null,i}}else carry19=a;window.__movingDecor=carry19;from=spot(carry19);dist=1.7;say(a.name+' ধরেছ। হেঁটে নিয়ে যাও, আবার চাপলে রাখবে')}
 function turn(){const a=carry19;if(!a)return;if(a.put){a.put[3]+=.2618;drawPut()}else a.o.rotation.y+=.2618}
 addEventListener('keydown',e=>{if(e.code=='BracketLeft')reach(-.25);if(e.code=='BracketRight')reach(.25);if(e.repeat)return;if(e.code=='KeyT')grab();if(e.code=='KeyY')turn();if(e.code=='KeyX')cancel()});
 const up19=update;update=dt=>{up19(dt);punch-=dt;
@@ -1379,7 +1382,7 @@ const bTalk=mkb('💬 কথা (C)','left:50%;bottom:190px;transform:translateX
 const got=()=>(LS('sp-save')&&LS('sp-21'))||{};let loot=got(),cur=null,doorOn=[];const made21={};
 const TYPES=['শোবার ঘর','বসার ঘর','রান্নাঘর','অফিস','পড়ার ঘর','গুদাম','বাচ্চাদের ঘর','ব্যায়ামাগার'],WC=['#e8d5b0','#bcd9d0','#e6c1c1','#c9d3ea','#dcd0ea','#cfcabb','#f3dc9a','#c4d6b5'];
 towers.forEach(t=>{for(const[x,z,w,d]of[[-6.1,0,1.5,.2],[-1.85,0,3.1,.2],[1.95,0,1.8,.2],[-2,3,.2,6]])wall(t.x+x,t.z+z,w,d)});
-const DX=[-4.4,.35],drect=(t,i)=>{const w=i?1.4:1.9,x=t.x+DX[i];return[x-w/2,t.z-.1,x+w/2,t.z+.1]};
+const enteredRooms=new Set(),DX=[-4.4,.35],drect=(t,i)=>{const w=i?1.4:1.9,x=t.x+DX[i];return[x-w/2,t.z-.1,x+w/2,t.z+.1]};
 function room(g,t,i,y,ty){const cx=t.x+DX[i],z=t.z,b=(c,w,h,d,x,yy,zz,geo)=>box(c,w,h,d,cx+x,y+yy,z+zz,g,geo||BOX),C=pick(['#8b1e3f','#1f6f8b','#3f7a4a','#8a5a30']);
 b(WC[ty],3.6,2.9,.04,0,1.6,5.8);b('#fff',1.5,1.1,.08,0,1.8,5.76);b('#7ec8e3',1.35,.95,.1,0,1.8,5.74);b('#fff',.06,.95,.12,0,1.8,5.73);for(const a of[-.85,.85])b(C,.3,1.3,.14,a,1.75,5.7);b(C,2.6,.02,2,0,.13,2.8);b('#fff6c0',.5,.08,.5,0,3,3);
 if(ty==0){b('#5a3a22',1.7,.4,2.3,-.4,.3,4.3);b('#f1ece0',1.6,.2,2.2,-.4,.6,4.3);b(C,1.65,.06,1.3,-.4,.72,3.9);b('#fff',.7,.15,.4,-.4,.78,5);b('#6b4224',.9,2,.55,1.4,1.1,3)}
@@ -1392,12 +1395,13 @@ else{for(const a of[-.9,.9]){b('#222',.5,.15,1.5,a,.25,4.3);b('#c0392b',.45,.1,1
 b('#2b2f33',.55,.5,.45,i?1.9:-2,.38,1);b('#ffd83a',.1,.1,.05,i?1.9:-2,.4,.76)}
 function floor(t,f){const id=towers.indexOf(t)+'-'+f;if(made21[id])return made21[id];const g=new T3.Group(),y=f*H;sc.add(g);
 for(const[x,w]of[[-6.1,1.5],[-1.85,3.1],[1.95,1.8]])box('#d8cbb0',w,3,.2,t.x+x,y+1.55,t.z,g);box('#d8cbb0',.2,3,6,t.x-2,y+1.55,t.z+3,g);
-const doors=[0,1].map(i=>{const r=drect(t,i),w=r[2]-r[0];const d=new T3.Group();g.add(d);box('#6b3f22',w,2.4,.12,(r[0]+r[2])/2,y+1.3,t.z,d);box('#d6b24c',.12,.12,.2,r[2]-.25,y+1.25,t.z,d);box('#d8cbb0',w,.55,.2,(r[0]+r[2])/2,y+2.78,t.z,g);return{d,hp:4}});
-[0,1].forEach(i=>room(g,t,i,y,(towers.indexOf(t)*3+f*2+i)%8));return made21[id]={g,doors,id}}
+const doors=[0,1].map(i=>{const r=drect(t,i),w=r[2]-r[0],key='door:'+id+':'+i,d=new T3.Group();g.add(d);box('#6b3f22',w,2.4,.12,(r[0]+r[2])/2,y+1.3,t.z,d);box('#d6b24c',.12,.12,.2,r[2]-.25,y+1.25,t.z,d);box('#d8cbb0',w,.55,.2,(r[0]+r[2])/2,y+2.78,t.z,g);const hits=Math.max(0,4-(+loot['hits:'+key]||0));d.visible=!loot[key];return{d,hp:hits,key}});
+[0,1].forEach(i=>room(g,t,i,y,(towers.indexOf(t)*3+f*2+i)%8));
+const lootMeshes=[0,1].map(i=>{const x=t.x+DX[i]+(i?1.85:-1.9),z=t.z+3.1,m=box(GLOW(['#e6b83f','#4da7d8','#d64a52','#f0ece0','#e98833','#4aa66b'][(towers.indexOf(t)+f+i)%6]),.35,.35,.35,x,y+.45,z,g,BALL);m.userData.lootIndex=i;return{m,x,z,i,key:'shelf:'+id+':'+i}});return made21[id]={g,doors,id,t,f,lootMeshes}}
 const floorNo=()=>Math.round(P.y/H);
-const action=()=>{if(!cur||car)return;const{fl,t,f}=cur;for(const i of[0,1]){const door=fl.doors[i],x=t.x+DX[i],key=fl.id+'-'+i;
-if(door.d.visible&&Math.hypot(P.x-x,P.z-t.z)<1.8)return['🔨 তালা ভাঙো ('+door.hp+')',()=>{door.hp--;swing=.3;noise(.25,500,1);alertZ(14);if(door.hp>0)return say('দরজা ভাঙছে...');door.d.visible=false;say('🚪 দরজা ভেঙে গেছে!');if(R()<.6){const o=zombie();o.x=x;o.z=t.z+3;o.y=P.y;o.g.position.set(o.x,o.y,o.z)}}];
-const sx=t.x+DX[i]+(i?1.9:-2),sz=t.z+1;if(!loot[key]&&!door.d.visible&&Math.hypot(P.x-sx,P.z-sz)<1.6)return['💰 সিন্দুক লুট করো',()=>{const v=100+(R()*20|0)*100;money+=v;loot[key]=1;LS('sp-21',loot);say('💰 সিন্দুক থেকে ৳'+v+' পেলে')}]}};
+const action=()=>{if(!cur||car)return;const{fl,t,f}=cur;for(const it of fl.lootMeshes){if(!loot[it.key]&&loot['door:'+fl.id+':'+it.i]&&Math.hypot(P.x-it.x,P.z-it.z)<1.55)return['📦 তাকের রসদ নাও',()=>{const kind=(towers.indexOf(t)+f+it.i)%6;let note='';if(kind===0){bag[0]++;note='খাবার'}else if(kind===1){bag[1]++;note='পানি'}else if(kind===2){bag[2]++;note='ওষুধ'}else if(kind===3){P.ammo+=30;note='গুলি +৩০'}else if(kind===4){mol++;note='মোলোটভ'}else if(kind===5){money+=350;note='৳৩৫০ ও ভ্যাকসিনের সূত্র'}loot[it.key]=1;it.m.visible=false;LS('sp-21',loot);say(note+' পেলে')}]};for(const i of[0,1]){const door=fl.doors[i],x=t.x+DX[i],key=door.key;
+if(door.d.visible&&Math.hypot(P.x-x,P.z-t.z)<1.8)return['🔨 দরজা ভাঙো ('+door.hp+')',()=>{door.hp--;loot['hits:'+key]=Math.min(4,(+loot['hits:'+key]||0)+1);swing=.3;noise(.25,500,1);alertZ(14);if(door.hp>0){LS('sp-21',loot);return say('দরজা ভাঙছে...')}loot[key]=1;LS('sp-21',loot);door.d.visible=false;say('🚪 দরজা ভেঙে খুলে গেল!');for(let n=0;n<2;n++){const o=zombie();o.x=x+(n?1:-1);o.z=t.z+3;o.y=P.y;o.g.position.set(o.x,o.y,o.z)}}];
+const sx=t.x+DX[i]+(i?1.9:-2),sz=t.z+1;if(!loot['chest:'+key]&&!door.d.visible&&Math.hypot(P.x-sx,P.z-sz)<1.6)return['💰 সিন্দুক লুট করো',()=>{const v=100+(R()*20|0)*100;money+=v;loot['chest:'+key]=1;LS('sp-21',loot);say('💰 সিন্দুক থেকে ৳'+v+' পেলে')}]}};
 const j=job;job=()=>action()||j();
 const wk=walk;walk=(o,x,z,dt)=>{wk(o,x,z,dt);if(o.y)o.g.position.y=o.y};
 // কী-বার
@@ -1410,11 +1414,11 @@ if((scan-=dt)<0){scan=3;folkL=[];const z=new Set(zs.map(o=>o.g));sc.traverse(o=>
 for(const k of['gun','ammo']){let i;while((i=Y.load.indexOf(k))>=0){Y.load.splice(i,1);if(k=='gun'){Y.gun=1;equip(0);say('🔫 পিস্তল ইনভেন্টরিতে এসেছে। এবার গুলি কেনো')}else P.ammo+=30;save()}}
 if(Y.gun&&wi<3&&!car&&rl<=0&&mag[wi]<1&&P.ammo>0)reload();
 for(const r of doorOn){const i=rects.indexOf(r);if(i>=0)rects.splice(i,1)}doorOn=[];cur=null;
-const t=inT(),f=floorNo();if(t&&Math.abs(P.y-f*H)<.4&&f<t.n){const fl=floor(t,f);cur={t,f,fl};fl.doors.forEach((d,i)=>{if(d.d.visible){const r=drect(t,i);doorOn.push(r);rects.push(r)}})}
+const t=inT(),f=floorNo();if(t&&Math.abs(P.y-f*H)<.4&&f<t.n){const fl=floor(t,f);cur={t,f,fl};fl.doors.forEach((d,i)=>{if(d.d.visible){const r=drect(t,i);doorOn.push(r);rects.push(r)}else{const cx=t.x+DX[i],cz=t.z+2.1,k=fl.id+':'+i;if(loot[d.key]&&!enteredRooms.has(k)&&Math.hypot(P.x-cx,P.z-cz)<1.8){enteredRooms.add(k);for(let n=0;n<1+(i+f)%2;n++){const o=zombie();o.x=cx+(n?.7:-.7);o.z=cz+1;o.y=P.y;o.g.position.set(o.x,o.y,o.z)}}}const it=fl.lootMeshes[i];if(it)it.m.visible=!loot[it.key]&&!!loot[d.key]&&Math.hypot(P.x-it.x,P.z-it.z)<14})}
 for(const k in made21){const[a,b]=k.split('-');made21[k].g.visible=Math.hypot(P.x-towers[a].x,P.z-towers[a].z)<30&&Math.abs(P.y-b*H)<2}};
 const d=draw;draw=()=>{d();const m=car?'car':'foot';if(m!=mode){mode=m;hint.innerHTML=(car?CAR:FOOT).map(([k,n])=>`<span><kbd data-k="${k}">${k}</kbd>${n}</span>`).join('')}
 bTalk.style.display=run&&!car&&sheet.style.display!='block'&&nearNPC()?'block':'none'};
-const st=start;start=()=>{st();loot=got();if(!Y.gun){P.ammo=0;mag=[0,0,0]}for(const k in made21){sc.remove(made21[k].g);delete made21[k]}mode=null};
+const st=start;start=()=>{st();loot=got();enteredRooms.clear();if(!Y.gun){P.ammo=0;mag=[0,0,0]}for(const k in made21){sc.remove(made21[k].g);delete made21[k]}mode=null};
 })();
 </script>
 <script>
@@ -1606,7 +1610,7 @@ window.addEventListener('error',e=>{const s=document.getElementById('story');if(
 <script>
 // Final hardening: guard legacy storage shapes, synchronized new-game reset, diagnostics.
 (()=>{
-  const keys=['sp-save','sp-16','sp-17','sp-18','sp-19','sp-20','sp-21','sp-22','sp-yard','sp-cash','sp-loot','sp-new'];
+  const keys=['sp-save','sp-16','sp-17','sp-18','sp-19','sp-20','sp-21','sp-22','sp-23','sp-yard','sp-cash','sp-loot','sp-new'];
   const read=k=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v&&typeof v==='object'?v:null}catch(_e){return null}};
   const obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
   const arr=v=>Array.isArray(v);
@@ -1643,6 +1647,76 @@ window.addEventListener('error',e=>{const s=document.getElementById('story');if(
     saveReload:()=>{save();const before=read('sp-save');start();return{saved:!!before,mi,position:[P.x,P.z],...(state()||{})}},
     minimap:mapCheck
   });
+})();
+</script>
+<script>
+// Lazy upper-floor and room-entry integration; unique local names, shared mesh/material caches.
+(()=>{
+  const SKEY='sp-23',BSTATE={doors:{},hits:{},loot:{}},saveState=()=>LS(SKEY,BSTATE);
+  let persisted={};try{persisted=LS('sp-save')&&LS(SKEY)||{}}catch(_e){}
+  for(const k of['doors','hits','loot'])BSTATE[k]=persisted[k]&&typeof persisted[k]==='object'&&!Array.isArray(persisted[k])?persisted[k]:{};
+  const doors=new Map(),upper=new Map(),wallRects=new Map(),floorLoot=new Map(),spawned=new Set();
+  const current={b:null,floor:0,active:false};window.__buildingFloor=current;
+  const nearBuilding=()=>B.slice(1).map((b,i)=>({b,i:i+1,d:Math.hypot(P.x-b.x,P.z-b.z)})).filter(q=>q.d<9&&P.y<1).sort((a,b)=>a.d-b.d)[0];
+  const rect=(x,z,w,d)=>[x-w/2,z-d/2,x+w/2,z+d/2];
+  const rmRect=r=>{const n=rects.indexOf(r);if(n>=0)rects.splice(n,1)};
+  const addRect=r=>{if(!rects.includes(r))rects.push(r)};
+  const front=(b)=>b.z+b.f*4.85;
+  const doorKey=(i,f)=>'b:'+i+':'+f;
+  const category=(b)=>{const n=b.name||'';return /ব্যাংক|থানা|ক্যাম্প/.test(n)?'civic':/ফার্মেসী|হাসপাতাল/.test(n)?'clinic':/বিরিয়ানি|হোটেল|চায়ের|মিষ্টি|কাচ্চি/.test(n)?'food':/গ্যারেজ|হার্ডওয়্যার/.test(n)?'work':/দোকান|স্টোর|বাজার|আড়ত/.test(n)?'shop':/স্কুল|বই|কোচিং/.test(n)?'archive':'flat'};
+  const palette={civic:['#5c6f56','#8a7653'],clinic:['#dce6df','#5d91ac'],food:['#c8844c','#4e6d42'],work:['#77766d','#9b673e'],shop:['#bf9c62','#66804b'],archive:['#ae9a78','#3d5870'],flat:['#d9c9a8','#6c5476']};
+  function makeDoor(i,f){const b=B[i],key=doorKey(i,f),where=front(b),g=new T3.Group();
+    const y=f*H,solid=rect(b.x,where,2.15,.42),frame=box('#68452b',2.5,2.7,.18,b.x,y+1.35,where,g),leaf=box('#8a5a36',2.05,2.35,.13,b.x,y+1.25,where,g);
+    box('#caa94b',.1,.1,.16,b.x+.68,y+1.25,where+.1,g);
+    const hits=Math.max(0,3-(+BSTATE.hits[key]||0)),broken=!!BSTATE.doors[key];leaf.visible=frame.visible=!broken;if(!broken)addRect(solid);
+    sc.add(g);doors.set(key,{g,leaf,frame,solid,hp:hits,key,i,f,b});return doors.get(key)}
+  function buildFloor(i,f){const key=i+':'+f;if(upper.has(key))return upper.get(key);const b=B[i],g=new T3.Group(),y=f*H,c=palette[category(b)],door=makeDoor(i,f),walls=[];
+    g.position.set(0,0,0);sc.add(g);
+    const addWall=(x,z,w,d)=>{const r=rect(x,z,w,d);walls.push(r);box(c[0],w,2.8,d,x,y+1.4,z,g)};
+    box('#b9a58a',9.5,.12,9.2,b.x,y+.06,b.z,g);for(let q=0;q<9;q++)box('#8b6a48',.9,.12,.72,b.x-3.55,y+q*.34,b.z+b.f*(2.8-q*.55),g);for(const sx of[-4.05,-3.05])box('#745337',.08,2.7,.08,b.x+sx,y+1.35,b.z+b.f*.35,g);
+    addWall(b.x,b.z-b.f*4.55,9.5,.22);addWall(b.x-4.65,b.z,.22,9.2);addWall(b.x+4.65,b.z,.22,9.2);
+    addWall(b.x-3.35,b.z+b.f*4.55,2.6,.22);addWall(b.x+3.35,b.z+b.f*4.55,2.6,.22);
+    for(let q=0;q<7;q++){box('#6c4d35',.14,2.45,.15,b.x-3.9+q*1.3,y+1.3,b.z-b.f*4.35,g);box('#a8d3de',.08,1.6,.06,b.x-3.9+q*1.3,y+1.35,b.z-b.f*4.24,g)}
+    const kind=category(b),seed=(i*7+f*11)%8;
+    // Building-specific theme: clinic, canteen, office, storage, archive or flat.
+    if(kind==='flat'||seed%4===0){box('#62432d',1.9,.45,2.5,b.x-2.4,y+.45,b.z-1.8,g);box('#f1ece0',1.8,.16,2.35,b.x-2.4,y+.77,b.z-1.8,g);box(seed%2?'#b8334a':'#3d6b9a',1.8,.06,1.25,b.x-2.4,y+.88,b.z-1.45,g);for(const s of[-.45,.45])box('#fff',.64,.15,.38,b.x-2.4+s,y+.91,b.z-2.7,g)}
+    if(kind==='clinic'){box('#f6f4ec',2.2,.18,1.1,b.x-2.2,y+.72,b.z-2,g);box('#4d89ac',1.6,.08,.8,b.x-2.2,y+.85,b.z-2,g);box('#f4f4ef',.8,1.7,.65,b.x+3.1,y+.9,b.z-2.9,g)}
+    if(kind==='food'){for(let q=0;q<2;q++){box('#6b4a32',2,.12,.8,b.x-2.2+q*4,y+.8,b.z-1.8,g);for(const a of[-.55,.55])box('#8b5a3c',.48,.48,.48,b.x-2.2+q*4+a,y+.35,b.z-2.5,g,BALL)}for(let q=0;q<3;q++)box('#999',.65,.65,.65,b.x-2+q*1.2,y+.45,b.z-3.8,g,CYL)}
+    if(kind==='work'){for(let q=0;q<4;q++){box('#5d4030',.8,.8,.8,b.x-3.4+q*1.8,y+.45,b.z-3.4,g);box(q%2?'#888':'#c38b31',.55,.35,.55,b.x-3.4+q*1.8,y+1.05,b.z-3.4,g)}}
+    if(kind==='shop'||kind==='archive'||kind==='civic'){for(let q=0;q<3;q++){box('#765437',.55,2.1,.6,b.x+3.55,y+1.05,b.z-3.1+q*2.1,g);for(let a=0;a<4;a++)box(['#ba4d42','#527d9a','#c89e3d','#4c8554'][(a+q+seed)%4],.28,.3,.35,b.x+3.53,y+.55+a*.43,b.z-3.1+q*2.1,g)}}
+    box(kind==='clinic'?'#f2f0e9':'#5b3d2b',1.6,.12,.75,b.x+1.8,y+.82,b.z+.4,g);box('#cba248',.25,.35,.25,b.x+1.5,y+1.02,b.z+.4,g,CYL);
+    const roomDoor=box('#82532f',2.05,2.4,.14,b.x,y+1.2,b.z+b.f*1.65,g);const innerRect=rect(b.x,b.z+b.f*1.65,2.2,.22);
+    const lk='loot:'+key,lootMesh=box(GLOW(['#d8b13a','#2e8fd0','#d64a52','#f1ece0','#2f8f4e','#c47a38'][seed%6]),.38,.38,.38,b.x+2.5,y+.55,b.z-2.1,g,BALL);
+    lootMesh.visible=false;const out={g,b,i,f,key,walls,door,roomDoor,innerRect,lootMesh,lootKey:lk,y};upper.set(key,out);wallRects.set(key,walls);floorLoot.set(key,out);return out
+  }
+  const floorMax=i=>Math.max(1,Math.min(4,Math.ceil((B[i].h||6)/H)-1));
+  const syncDoorCollision=()=>{for(const d of doors.values())if(d.i===current.i&&d.f===current.floor){if(!BSTATE.doors[d.key])addRect(d.solid);else rmRect(d.solid)}};
+  function setFloor(active,i=0,f=0){
+    if(current.active&&current.floor>0){for(const r of wallRects.get(current.i+':'+current.floor)||[])rmRect(r);const prev=upper.get(current.i+':'+current.floor);if(prev)rmRect(prev.innerRect)}
+    if(current.i!=null&&current.i>0){const oldInn=INN_RECTS[current.i]||[];for(const r of oldInn)rmRect(r);}
+    if(!active){current.active=false;current.b=null;current.i=null;current.floor=0;current.y=0;P.y=0;P.g.position.y=0;for(const r of BUILDING_RECTS)addRect(r);return}
+    current.active=true;current.i=i;current.b=B[i];current.floor=f;current.y=f*H;P.y=current.y;P.g.position.y=P.y;
+    if(f>0){for(const r of BUILDING_RECTS)rmRect(r);for(const r of INN_RECTS[i]||[])rmRect(r);const room=buildFloor(i,f);room.g.visible=true;for(const r of room.walls)addRect(r);if(!BSTATE.doors[room.key])addRect(room.innerRect)}else{for(const r of INN_RECTS[i]||[])if(INN_ACTIVE[i])addRect(r)}
+    syncDoorCollision();
+  }
+  const saveBefore=save;save=()=>{saveBefore();try{LS(SKEY,BSTATE)}catch(_e){}};
+  const startBefore=start;start=()=>{startBefore();let q={};try{q=LS('sp-save')&&LS(SKEY)||{}}catch(_e){}for(const k of['doors','hits','loot'])BSTATE[k]=q[k]&&typeof q[k]==='object'&&!Array.isArray(q[k])?q[k]:{};spawned.clear();setFloor(false);};
+  const resetBefore=$('reset').onclick;$('reset').onclick=e=>{for(const k of['doors','hits','loot'])BSTATE[k]={};setFloor(false);if(resetBefore)resetBefore.call($('reset'),e)};
+  const oldJob=job;job=()=>{
+    const q=nearBuilding();
+    if(q){const{b,i,d}=q,k=doorKey(i,0),door=doors.get(k)||makeDoor(i,0);if(!BSTATE.doors[k]&&Math.hypot(P.x-b.x,P.z-front(b))<2.1)return['🪓 দরজা ভাঙো · '+Math.max(0,3-(+BSTATE.hits[k]||0))+' আঘাত বাকি',()=>{BSTATE.hits[k]=Math.min(3,(+BSTATE.hits[k]||0)+1);door.hp=Math.max(0,door.hp-1);door.leaf.rotation.y=b.f*.14*(3-door.hp);noise(.18,540,.8);alertZ(16);if(door.hp<=0){BSTATE.doors[k]=1;door.g.visible=false;rmRect(door.solid);say('🚪 '+b.name+'-এর দরজা ভেঙে খুলেছে');for(let n=0;n<2;n++){const o=zombie();o.x=b.x+(n?1:-1);o.z=b.z+b.f*3;o.g.position.set(o.x,0,o.z)}}else say('কাঠ ফাটছে… দরজা এখনও বন্ধ');save()}];
+      if(BSTATE.doors[k]&&!current.active&&Math.hypot(P.x-b.x,P.z-front(b))<3)return['🚪 '+b.name+'-এ ঢুকুন',()=>{P.x=b.x;P.z=b.z+b.f*2;setFloor(true,i,0);say(b.name+'-এর ভেতরে ঢুকলে')}];
+    }
+    if(current.active&&current.b){const b=current.b,i=current.i,f=current.floor,stx=b.x-3.55,stz=b.z+b.f*1.4;if(Math.hypot(P.x-stx,P.z-stz)<1.8){if(f>0)return['🪜 সিঁড়ি · নিচে/উপরে',()=>{const nf=f>=floorMax(i)?f-1:f+1;if(nf<=0){P.y=0;P.x=b.x;P.z=b.z+b.f*2;setFloor(true,i,0)}else setFloor(true,i,nf)}];if(f===0)return['🚪 সিঁড়ি দিয়ে বের হও',()=>{setFloor(false);P.z=b.z+b.f*6;say('বাইরে বের হলে')}]}
+      const room=upper.get(i+':'+f);if(f>0&&room){const dist=Math.hypot(P.x-b.x,P.z-(b.z+b.f*1.65));if(!BSTATE.doors[room.key]&&dist<1.7)return['🔨 ঘরের দরজা ভাঙো · '+Math.max(0,3-(+BSTATE.hits[room.key]||0))+' আঘাত বাকি',()=>{BSTATE.hits[room.key]=Math.min(3,(+BSTATE.hits[room.key]||0)+1);if(BSTATE.hits[room.key]>=3){BSTATE.doors[room.key]=1;room.roomDoor.visible=false;rmRect(room.innerRect);say('🚪 ঘরের দরজা ভেঙে খুলেছে')}else say('দরজায় আঘাত করলে');noise(.2,500,.8);alertZ(15);save()}];
+        if(BSTATE.doors[room.key]&&!BSTATE.loot[room.lootKey]&&Math.hypot(P.x-room.b.x-2.5,P.z-room.b.z+2.1)<1.6)return['📦 তাক/সিন্দুকের রসদ নাও',()=>{const n=(i+f)%6;if(n===0)bag[0]++;else if(n===1)bag[1]++;else if(n===2)bag[2]++;else if(n===3)P.ammo+=35;else if(n===4)mol++;else money+=500;BSTATE.loot[room.lootKey]=1;room.lootMesh.visible=false;say(['খাবার','পানি','ওষুধ','গুলি +৩৫','মোলোটভ','৳৫০০ ও ভ্যাকসিনের সূত্র'][n]+' পেলে');save()}]}}
+    return oldJob()};
+  const oldShoot=shoot;let hitClock=0;shoot=()=>{const ammo=P.ammo,c0=cool,s0=swing,result=oldShoot();if(!run||car||hitClock>0||!(P.ammo<ammo||cool>c0||swing>s0))return result;let d=null;if(current.active&&current.floor>0){const room=upper.get(current.i+':'+current.floor);if(room&&!BSTATE.doors[room.key]&&Math.hypot(P.x-room.b.x,P.z-(room.b.z+room.b.f*1.65))<2.4)d={key:room.key,leaf:room.roomDoor,solid:room.innerRect,upper:true}}if(!d){const q=nearBuilding();if(q){const door=doors.get(doorKey(q.i,0));if(door&&!BSTATE.doors[door.key]&&Math.hypot(P.x-q.b.x,P.z-front(q.b))<2.4)d=door}}if(!d)return result;hitClock=.28;BSTATE.hits[d.key]=Math.min(3,(+BSTATE.hits[d.key]||0)+1);const hp=Math.max(0,3-BSTATE.hits[d.key]);noise(.18,750,.5);if(hp<=0){BSTATE.doors[d.key]=1;if(d.upper){d.leaf.visible=false;rmRect(d.solid)}else{d.g.visible=false;rmRect(d.solid)}say('💥 দরজা ভেঙে খুলেছে')}save();return result};
+  const oldUpdate=update;update=dt=>{if(current.active&&current.floor>0){P.y=current.floor*H;for(const r of BUILDING_RECTS)rmRect(r);for(const r of INN_RECTS[current.i]||[])rmRect(r)}oldUpdate(dt);if(current.active){P.y=current.floor*H;P.g.position.y=P.y}
+    for(const d of doors.values()){const dist=Math.hypot(P.x-d.b.x,P.z-front(d.b));d.g.visible=dist<30&&!BSTATE.doors[d.key]}
+    if(current.active&&current.floor>0){const room=upper.get(current.i+':'+current.floor);if(room){room.g.visible=true;const doorRect=room.innerRect;if(!BSTATE.doors[room.key])addRect(doorRect);else rmRect(doorRect);room.lootMesh.visible=BSTATE.doors[room.key]&&!BSTATE.loot[room.lootKey]&&Math.hypot(P.x-room.b.x-2.5,P.z-room.b.z+2.1)<12;const key=room.key;if(BSTATE.doors[key]&&!spawned.has(key)&&Math.hypot(P.x-room.b.x,P.z-room.b.z)<4.2){spawned.add(key);for(let n=0;n<1+(room.i+room.f)%2;n++){const o=zombie();o.x=room.b.x+(n?.9:-.9);o.z=room.b.z-room.b.f*1.3;o.y=P.y;o.g.position.set(o.x,o.y,o.z);o.g.visible=true}}}}};
+  const oldDraw=draw;draw=()=>{oldDraw();for(const [key,r]of upper)r.g.visible=current.active&&current.i===r.i&&current.floor===r.f;};
+  window.__dhakaInteriorDebug=Object.freeze({state:()=>({active:current.active,building:current.i==null?'':B[current.i]?.name,floor:current.floor,doorCount:doors.size,generatedFloors:upper.size,loot:Object.keys(BSTATE.loot).length}),enter:(i=1,f=1)=>{if(!B[i])return false;setFloor(true,i,Math.min(f,floorMax(i)));return true},exit:()=>setFloor(false)});
 })();
 </script>
 </body></html>
