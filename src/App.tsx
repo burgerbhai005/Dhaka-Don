@@ -38,49 +38,17 @@ function Building({ position, color, height, width = 2, style = 'mid', night = f
     <mesh position={[0, height + 0.07, 0]}><boxGeometry args={[width + 0.2, 0.16, 2.7]} /><meshStandardMaterial color="#252922" /></mesh>
   </group>;
 }
-const environmentUrls=[
-  'https://files.catbox.moe/cebbfu.glb','https://files.catbox.moe/k0qdb3.glb',
-  'https://files.catbox.moe/dy9rwr.glb','https://files.catbox.moe/eee23w.glb',
-  'https://files.catbox.moe/8fhdnp.glb','https://files.catbox.moe/f5w4n3.glb',
-  'https://files.catbox.moe/86wb3n.glb','https://files.catbox.moe/2bfpxz.glb',
-];
-const environmentHeights=[4.6,9.5,14.5,24,4.8,10,15.5,25];
-const environmentCache=new Map<number,Promise<THREE.Group>>();
-function loadEnvironment(index:number) {
-  let task=environmentCache.get(index);
-  if(!task){task=new Promise<THREE.Group>((resolve,reject)=>new GLTFLoader().load(environmentUrls[index],gltf=>resolve(gltf.scene),undefined,reject));environmentCache.set(index,task);task.catch(()=>environmentCache.delete(index));}
-  return task;
-}
 function CollisionVolume({id,position,size,onBounds}:{id:string;position:[number,number,number];size:[number,number,number];onBounds:(id:string,bounds:THREE.Box3|null)=>void}) {
   const ref=useRef<THREE.Mesh>(null);
   useEffect(()=>{if(!ref.current)return;const bounds=new THREE.Box3().setFromObject(ref.current);onBounds(id,bounds);return()=>onBounds(id,null);},[id,onBounds,position[0],position[1],position[2],size[0],size[1],size[2]]);
   return <mesh ref={ref} position={position} visible={false}><boxGeometry args={size}/><meshBasicMaterial/></mesh>;
 }
-function EnvironmentBuilding({index,position,rotationY=0,onBounds}:{index:number;position:[number,number,number];rotationY?:number;onBounds:(index:number,bounds:THREE.Box3|null)=>void}) {
-  const [source,setSource]=useState<THREE.Group|null>(null);
-  useEffect(()=>{let active=true;loadEnvironment(index).then(model=>{if(active)setSource(model);}).catch(()=>{if(active)setSource(null);});return()=>{active=false;};},[index]);
-  const {model,bounds}=useMemo(()=>{
-    if(!source)return {model:null,bounds:null};
-    const model=source.clone(true);model.updateMatrixWorld(true);
-    model.traverse(node=>{const mesh=node as THREE.Mesh;if(!mesh.isMesh)return;mesh.geometry=mesh.geometry.clone();if(!mesh.geometry.attributes.normal)mesh.geometry.computeVertexNormals();mesh.castShadow=true;mesh.receiveShadow=true;
-      const tune=(original:THREE.Material)=>{let material=original.clone();let mat=material as unknown as {map?:THREE.Texture|null;color?:THREE.Color;metalness?:number;roughness?:number;vertexColors?:boolean;side?:THREE.Side;needsUpdate:boolean;isMeshStandardMaterial?:boolean;isMeshPhysicalMaterial?:boolean};if(mat.map){mat.map.colorSpace=THREE.SRGBColorSpace;mat.color?.setHex(0xffffff);mat.vertexColors=false;mesh.geometry.deleteAttribute('color');}
-        else if(!mat.isMeshStandardMaterial&&!mat.isMeshPhysicalMaterial){material=new THREE.MeshStandardMaterial({color:mat.color?.clone()??new THREE.Color(0xffffff),vertexColors:mat.vertexColors??false,metalness:0,roughness:.85,side:THREE.DoubleSide});mat=material as unknown as typeof mat;}
-        if(mat.metalness!==undefined)mat.metalness=THREE.MathUtils.clamp(mat.metalness,0,.1);if(mat.roughness!==undefined)mat.roughness=Math.max(.8,Math.min(.9,mat.roughness));mat.side=THREE.DoubleSide;mat.needsUpdate=true;return material;};
-      mesh.material=Array.isArray(mesh.material)?mesh.material.map(tune):tune(mesh.material);
-    });
-    const box=new THREE.Box3().setFromObject(model);const size=box.getSize(new THREE.Vector3());
-    const targetHeight=environmentHeights[index],fit=Math.min(targetHeight/Math.max(size.y,.001),8/Math.max(size.x,.001),7/Math.max(size.z,.001));
-    model.scale.setScalar(fit);model.updateMatrixWorld(true);const fitted=new THREE.Box3().setFromObject(model),center=fitted.getCenter(new THREE.Vector3());
-    model.position.set(-center.x,-fitted.min.y,-center.z);model.rotation.y=rotationY;model.updateMatrixWorld(true);
-    const normalizedBounds=new THREE.Box3().setFromObject(model);
-    return {model,bounds:normalizedBounds};
-  },[source,index,rotationY]);
-  const h=environmentHeights[index];
-  useEffect(()=>{const fallbackWidth=index>=5?7:5;const worldBounds=bounds?bounds.clone().translate(new THREE.Vector3(...position)):source?null:new THREE.Box3(new THREE.Vector3(-fallbackWidth/2,0,-1.25),new THREE.Vector3(fallbackWidth/2,h,1.25)).translate(new THREE.Vector3(...position));onBounds(index,worldBounds);return()=>onBounds(index,null);},[index,bounds,position,onBounds,source,h]);
-  if(model)return <primitive object={model} position={position} dispose={null}/>;
-
-  return <Building position={position} height={h} width={index>=5?7:5} style={index>=5?'modern':index%2?'mid':'old'} color={['#c27a53','#d5a16f','#8c9b82','#83959a'][index%4]}/>;
+function EnvironmentBuilding({index,position,onBounds}:{index:number;position:[number,number,number];rotationY?:number;onBounds:(index:number,bounds:THREE.Box3|null)=>void}) {
+  const dimensions=[[8,5],[9,8],[10,12],[9,16],[8,5],[9,9],[10,13],[9,17]][index];const [w,h]=dimensions;
+  useEffect(()=>{const bounds=new THREE.Box3(new THREE.Vector3(position[0]-w/2,0,position[2]-2.5),new THREE.Vector3(position[0]+w/2,h,position[2]+2.5));onBounds(index,bounds);return()=>onBounds(index,null);},[index,position,w,h,onBounds]);
+  return <group position={position}><Building position={[0,0,0]} height={h} width={w} style={index>=5?'modern':index%2?'mid':'old'} color={['#c27a53','#d5a16f','#8c9b82','#83959a'][index%4]}/></group>;
 }
+
 function Courtyard({position,openSide=1,id,onBounds}:{position:[number,number,number];openSide?:1|-1;id:string;onBounds:(id:string,bounds:THREE.Box3|null)=>void}) {
   const [x,_,z]=position;
   return <group>
@@ -189,105 +157,43 @@ function CngModel() {
     <Beam from={[-.78,.36,.76]} to={[.78,.36,.76]} radius={.035} color="#41443f"/>
   </group>;
 }
-function PuranShop({id,position,rotationY=0,label,color,onBounds}:{id:string;position:[number,number,number];rotationY?:number;label:string;color:string;onBounds:(id:string,bounds:THREE.Box3|null)=>void}) {
-  const width=5.2,height=4.35,depth=2.7;
-  return <group position={[position[0],position[1]+.14,position[2]]} rotation={[0,rotationY,0]}>
-    <mesh position={[0,height/2,0]} castShadow><boxGeometry args={[width,height,depth]}/><meshStandardMaterial color={color} roughness={.92}/></mesh>
-    <mesh position={[0,.32,depth/2+.025]}><boxGeometry args={[1.65,.62,.06]}/><meshStandardMaterial color="#273c38"/></mesh>
-    <mesh position={[-1.65,2.05,depth/2+.03]}><boxGeometry args={[1.1,1.15,.06]}/><meshStandardMaterial color="#6d9991" roughness={.32}/></mesh>
-    <mesh position={[1.65,2.05,depth/2+.03]}><boxGeometry args={[1.1,1.15,.06]}/><meshStandardMaterial color="#6d9991" roughness={.32}/></mesh>
-    <mesh position={[0,3.24,depth/2+.08]}><boxGeometry args={[4.7,.65,.16]}/><meshStandardMaterial color="#315344"/></mesh>
-    <Html position={[0,3.25,depth/2+.18]} center distanceFactor={11}><div className="shop-sign">{label}<small>পুরান ঢাকা · OPEN</small></div></Html>
-    <mesh position={[0,height+.12,0]}><boxGeometry args={[width+.25,.24,depth+.2]}/><meshStandardMaterial color="#8d7661"/></mesh>
-    <CollisionVolume id={id} position={[0,(height+.25)/2,.1]} size={[width+.35,height+.25,depth+.4]} onBounds={onBounds}/>
-  </group>;
+function createDhakaFacadeAtlas(){
+  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;const c=canvas.getContext('2d')!;
+  c.fillStyle='#d2b99a';c.fillRect(0,0,1024,512);
+  const names=['হালিফ বিড়িয়ানি','মা ফার্মেসী','আলমের দোকান','foodpanda','Pathao','Sultan’s Dine','Kacchi Bhai','Uber'];
+  const colors=['#a74736','#438b63','#31594d','#e84370','#df564b','#674335','#a64037','#242728'];
+  for(let i=0;i<8;i++) { const x=i*128;c.fillStyle=['#ead8b5','#e2c9a4','#d8c2a3','#e7d4b4'][i%4];c.fillRect(x,0,128,512);c.fillStyle='#8c725d';c.fillRect(x+5,8,118,496);c.fillStyle=colors[i];c.fillRect(x+8,265,112,67);c.fillStyle='#fff3d8';c.font='bold 14px sans-serif';c.textAlign='center';c.fillText(names[i],x+64,293,106);c.font='10px sans-serif';c.fillText('ঢাকার স্বাদ · OPEN',x+64,316,106);c.fillStyle='#29423e';c.fillRect(x+18,68,38,112);c.fillRect(x+72,68,38,112);c.fillStyle='#d8c4a3';c.fillRect(x+22,72,30,104);c.fillRect(x+76,72,30,104);c.fillStyle='#443d34';c.fillRect(x+47,346,34,150);c.fillStyle='#604e3e';c.fillRect(x+10,193,108,12);c.fillRect(x+10,222,108,12);c.fillStyle='#b8a17f';for(let k=0;k<5;k++)c.fillRect(x+10+k*24,210,10,8);}
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.ClampToEdgeWrapping;texture.anisotropy=8;return texture;
 }
-function PuranResidence({id,position,width=5.6,depth=4.6,height=10,color='#9e5d4c',onBounds}:{id:string;position:[number,number,number];width?:number;depth?:number;height?:number;color?:string;onBounds:(id:string,bounds:THREE.Box3|null)=>void}) {
-  const floors=Math.max(2,Math.round(height/3));
-  return <group position={position}>
-    <mesh position={[0,height/2,0]} castShadow receiveShadow><boxGeometry args={[width,height,depth]}/><meshStandardMaterial color={color} roughness={.94}/></mesh>
-    {Array.from({length:floors},(_,floor)=><Fragment key={floor}>
-      <mesh position={[0,.72+floor*2.9,depth/2+.12]}><boxGeometry args={[width+.28,.14,.46]}/><meshStandardMaterial color="#776254"/></mesh>
-      {[-1,1].map(side=><mesh key={side} position={[side*width*.26,.72+floor*2.9,depth/2+.38]}><boxGeometry args={[.08,.65,.08]}/><meshStandardMaterial color="#343936"/></mesh>)}
-      {[-1,1].map(side=><mesh key={`window-${side}`} position={[side*width*.22,1.75+floor*2.9,depth/2+.035]}><boxGeometry args={[.72,1.05,.06]}/><meshStandardMaterial color="#354745"/></mesh>)}
-    </Fragment>)}
-    {[-1,1].map(side=><mesh key={`parapet-${side}`} position={[side*(width/2-.08),height+.32,0]}><boxGeometry args={[.16,.64,depth]}/><meshStandardMaterial color="#a36b57"/></mesh>)}
-    <mesh position={[0,height+.3,0]}><boxGeometry args={[width,.16,depth]}/><meshStandardMaterial color="#c08b6d"/></mesh>
-    <mesh position={[width*.28,height+1.25,-depth*.18]}><cylinderGeometry args={[.52,.58,1.9,10]}/><meshStandardMaterial color="#597b85" metalness={.08} roughness={.78}/></mesh>
-    <CollisionVolume id={id} position={[0,(height+2.2)/2,.3]} size={[width+.35,height+2.2,depth+1.2]} onBounds={onBounds}/>
-  </group>;
-}
-function PuranLandmark({kind,position,id,onBounds}:{kind:'mosque'|'temple';position:[number,number,number];id:string;onBounds:(id:string,bounds:THREE.Box3|null)=>void}) {
-  const mosque=kind==='mosque',wall=mosque?'#c9d6c4':'#c98a70',roof=mosque?'#6a9a87':'#a44e3a';
-  const [x,_,z]=position;
-  return <group>
-    <mesh position={[x,.035,z]} receiveShadow><boxGeometry args={[12,.07,9]}/><meshStandardMaterial color={mosque?'#c9c0a8':'#bda98e'} roughness={.96}/></mesh>
-    {[-1,1].map(side=><Fragment key={`side-${side}`}><mesh position={[x+side*5.85,.48,z]}><boxGeometry args={[.3,.92,9]}/><meshStandardMaterial color="#a99070"/></mesh><CollisionVolume id={`${id}-wall-${side}`} position={[x+side*5.85,.48,z]} size={[.3,.92,9]} onBounds={onBounds}/></Fragment>)}
-    <mesh position={[x,.48,z-4.35]}><boxGeometry args={[12,.92,.3]}/><meshStandardMaterial color="#a99070"/></mesh><CollisionVolume id={`${id}-backwall`} position={[x,.48,z-4.35]} size={[12,.92,.3]} onBounds={onBounds}/>
-    {[-1,1].map(side=><Fragment key={`gate-${side}`}><mesh position={[x+side*4.65,.48,z+4.35]}><boxGeometry args={[2.7,.92,.3]}/><meshStandardMaterial color="#a99070"/></mesh><CollisionVolume id={`${id}-gatewall-${side}`} position={[x+side*4.65,.48,z+4.35]} size={[2.7,.92,.3]} onBounds={onBounds}/></Fragment>)}
-    {[-1,1].map(side=><Fragment key={`gatepost-${side}`}><mesh position={[x+side*5.6,1.35,z+4.35]} castShadow><boxGeometry args={[.52,1.75,.52]}/><meshStandardMaterial color={roof}/></mesh><CollisionVolume id={`${id}-gatepost-${side}`} position={[x+side*5.6,1.35,z+4.35]} size={[.52,1.75,.52]} onBounds={onBounds}/></Fragment>)}
-    <mesh position={[x,2.22,z+4.35]}><boxGeometry args={[3.6,.24,.42]}/><meshStandardMaterial color={roof}/></mesh>
-    {mosque?<group>
-      <mesh position={[x,2.5,z-6.8]} castShadow><boxGeometry args={[7,4.2,3.6]}/><meshStandardMaterial color={wall} roughness={.88}/></mesh>
-      <mesh position={[x,4.85,z-6.8]}><sphereGeometry args={[1.85,14,10]}/><meshStandardMaterial color="#92b9a0" roughness={.75}/></mesh>
-      {[-1,1].flatMap(sx=>[-1,1].map(sz=><Fragment key={`${sx}-${sz}`}><mesh position={[x+sx*3.35,3.5,z-6.8+sz*1.2]}><cylinderGeometry args={[.3,.38,7,9]}/><meshStandardMaterial color={wall}/></mesh><mesh position={[x+sx*3.35,7.15,z-6.8+sz*1.2]}><coneGeometry args={[.48,1.1,8]}/><meshStandardMaterial color={roof}/></mesh></Fragment>))}
-      <mesh position={[x,2.3,z-5.9]}><boxGeometry args={[1.4,2.6,.08]}/><meshStandardMaterial color="#425d54"/></mesh>
-      <CollisionVolume id={`${id}-building`} position={[x,4,z-6.8]} size={[8,8,4.5]} onBounds={onBounds}/>
-    </group>:<group>
-      <mesh position={[x,2.4,z-6.8]} castShadow><boxGeometry args={[6.4,4.1,3.6]}/><meshStandardMaterial color="#d6a184" roughness={.9}/></mesh>
-      <mesh position={[x,5.4,z-6.8]}><coneGeometry args={[2.1,3.4,8]}/><meshStandardMaterial color="#ad583e"/></mesh>
-      <mesh position={[x,7.85,z-6.8]}><coneGeometry args={[.9,2,8]}/><meshStandardMaterial color="#c07857"/></mesh>
-      <mesh position={[x,2.2,z-5.9]}><torusGeometry args={[.72,.12,8,16,Math.PI]}/><meshStandardMaterial color="#773e32"/></mesh>
-      <CollisionVolume id={`${id}-building`} position={[x,4.5,z-6.8]} size={[7,9,5]} onBounds={onBounds}/>
-      <group position={[x+4,0,z+.6]}><mesh position={[0,1.25,0]}><cylinderGeometry args={[.18,.3,2.5,7]}/><meshStandardMaterial color="#78563b"/></mesh><mesh position={[0,3.2,0]}><icosahedronGeometry args={[1.65,1]}/><meshStandardMaterial color="#3f8050" flatShading/></mesh><CollisionVolume id={`${id}-tree`} position={[0,2.4,0]} size={[3.5,4.8,3.5]} onBounds={onBounds}/></group>
-    </group>}
-    <mesh position={[x,1.72,z+4.58]}><boxGeometry args={[3.7,.8,.12]}/><meshStandardMaterial color={roof}/></mesh><Html position={[x,1.72,z+4.68]} center distanceFactor={13}><div className="shop-sign">{mosque?'মসজিদ':'মন্দির'}<small>{mosque?'MOSQUE':'TEMPLE'} · PURAN DHAKA</small></div></Html>
-  </group>;
+function DhakaFacadeRow({id,position,length=30,rotation=0,night=false,onBounds}:{id:string;position:[number,number,number];length?:number;rotation?:number;night?:boolean;onBounds:(id:string,bounds:THREE.Box3|null)=>void}){
+ const atlas=useMemo(createDhakaFacadeAtlas,[]), units=Math.ceil(length/5), colors=['#b87557','#bc9d79','#c47d66','#a96c54','#b9a27e'];
+ const tiles=useMemo(()=>Array.from({length:units},(_,i)=>{const t=atlas.clone();t.repeat.set(.125,1);t.offset.x=(i%8)*.125;t.needsUpdate=true;return t;}),[atlas,units]);
+ useEffect(()=>()=>tiles.forEach(t=>t.dispose()),[tiles]);
+ return <group position={position} rotation={[0,rotation,0]}>{Array.from({length:units},(_,i)=>{const w=length/units,h=[4.3,8.5,12.2,6.4,10.1,14.4][(i*7+units)%6],tile=tiles[i];return <group key={i} position={[-length/2+w*(i+.5),0,0]}>
+  <mesh position={[0,h/2,0]} castShadow receiveShadow><boxGeometry args={[w,h,5.2]}/><meshStandardMaterial color={colors[i%colors.length]} roughness={.94}/></mesh>
+  <mesh position={[0,2.15,2.611]}><planeGeometry args={[w,4.25]}/><meshStandardMaterial map={tile} color="#ffffff" roughness={.92} emissive={night?'#57452d':'#000000'} emissiveIntensity={night?.24:0} side={THREE.DoubleSide}/></mesh>
+  {h>5&&<mesh position={[0,h-.24,0]}><boxGeometry args={[w,.48,5.35]}/><meshStandardMaterial color="#a78c72" roughness={.94}/></mesh>}
+  <mesh position={[0,h+.08,0]}><boxGeometry args={[w+.01,.16,5.35]}/><meshStandardMaterial color="#796c5d" roughness={.96}/></mesh>
+  <CollisionVolume id={`${id}-${i}`} position={[0,h/2,0]} size={[w+.015,h,5.2]} onBounds={onBounds}/>
+ </group>})}</group>;
 }
 function PuranDhakaDistrict({night,onBounds}:{night:boolean;onBounds:(id:string,bounds:THREE.Box3|null)=>void}) {
-  const localShopRows=[
-    ...[-16,-9].map((x,j)=>({id:`puran-main-n-${j}`,p:[x,0,-10.5] as [number,number,number],r:0})),
-    ...[-46,-40,-34,-16].map((x,j)=>({id:`puran-main-s-${j}`,p:[x,0,10.5] as [number,number,number],r:Math.PI})),
-    ...[-14,-37].flatMap((z,j)=>[{id:`puran-goli-w-${j}`,p:[-35.8,0,z] as [number,number,number],r:Math.PI/2},{id:`puran-goli-e-${j}`,p:[-28.2,0,z] as [number,number,number],r:-Math.PI/2}]),
-    {id:'puran-cross-south-shop',p:[-25,0,-21] as [number,number,number],r:Math.PI},
-    ...[-46,-39,-32,-25,-18].map((x,j)=>({id:`puran-ring-shop-${j}`,p:[x,0,-58] as [number,number,number],r:0})),
-  ];
-  const homes:[string,[number,number,number],number,number,number,string][]=[
-    ['puran-home-sw-a',[-49,0,-19],5.7,4.6,9.8,'#9b5948'],['puran-home-sw-b',[-43,0,-19],5.4,4.5,12,'#aa6551'],
-    ['puran-home-sw-d',[-37.5,0,-19],5,4.4,11.5,'#a25e4a'],
-    ['puran-home-nw-a',[-50.7,0,-32],2.5,4.3,9,'#b26f54'],['puran-home-ne-a',[-12.2,0,-32],2.5,4.3,10,'#a55d49'],
-    ['puran-home-se-a',[-22,0,-15],5.4,4.5,11,'#9e5948'],['puran-home-se-b',[-17,0,-19],5.4,4.5,13,'#ad6b55'],
-    ['puran-home-se-c',[-14,0,-19],4.8,4.3,9.5,'#985642'],
-  ];
-  return <group>
-    {/* Outer four-lane arterial ring around the Puran quarter; southern leg is the existing boulevard */}
-    <mesh position={[-31.5,-.06,-48]} receiveShadow><boxGeometry args={[53,.12,12]}/><meshStandardMaterial map={asphaltTexture} roughness={.96} metalness={0}/></mesh>
-    <mesh position={[-58,-.06,-24]} receiveShadow><boxGeometry args={[12,.12,48]}/><meshStandardMaterial map={asphaltTexture} roughness={.96} metalness={0}/></mesh>
-    <mesh position={[-5,-.06,-24]} receiveShadow><boxGeometry args={[12,.12,48]}/><meshStandardMaterial map={asphaltTexture} roughness={.96} metalness={0}/></mesh>
-    {[-1,1].map(side=><Fragment key={`north-walk-${side}`}><mesh position={[-31.5,0,-48+side*7]} receiveShadow><boxGeometry args={[53,.28,2.2]}/><meshStandardMaterial color="#a9a293" roughness={.94}/></mesh><mesh position={[-58+side*7,0,-24]} receiveShadow><boxGeometry args={[2.2,.28,48]}/><meshStandardMaterial color="#a9a293" roughness={.94}/></mesh><mesh position={[-5+side*7,0,-24]} receiveShadow><boxGeometry args={[2.2,.28,48]}/><meshStandardMaterial color="#a9a293" roughness={.94}/></mesh></Fragment>)}
-    {[-51,-48,-45].map((z,i)=>Array.from({length:10},(_,j)=><mesh key={`outer-h-${i}-${j}`} position={[-56+j*5.4,-.002,z]}><boxGeometry args={[2.4,.02,.12]}/><meshStandardMaterial color="#e7dfc9"/></mesh>))}
-    {[-61,-58,-55,-8,-5,-2].map((x,i)=>Array.from({length:8},(_,j)=><mesh key={`outer-v-${i}-${j}`} position={[x,-.002,-45+j*5.7]}><boxGeometry args={[.12,.02,2.5]}/><meshStandardMaterial color="#e7dfc9"/></mesh>))}
-    {/* Two-lane brick-worn goli grid, connected to the arterial through the named gate */}
-    <mesh position={[-32,-.035,-26]} receiveShadow><boxGeometry args={[4.8,.07,40]}/><meshStandardMaterial map={asphaltTexture} color="#918574" roughness={.97} metalness={0}/></mesh>
-    <mesh position={[-32,-.035,-25]} receiveShadow><boxGeometry args={[44,.07,4.8]}/><meshStandardMaterial map={asphaltTexture} color="#918574" roughness={.97} metalness={0}/></mesh>
-    {[-34.55,-29.45].map(x=><mesh key={x} position={[x,.065,-26]}><boxGeometry args={[.16,.13,38]}/><meshStandardMaterial color="#b7aa93" roughness={.95}/></mesh>)}
-    {[-27.55,-22.45].map(z=><mesh key={z} position={[-32,.065,z]}><boxGeometry args={[44,.13,.16]}/><meshStandardMaterial color="#b7aa93" roughness={.95}/></mesh>)}
-    {/* Puran Dhaka arched entry gate, clear 6.4 m opening and low mounted nameplate */}
-    <mesh position={[-35.7,1.75,-8.8]} castShadow><boxGeometry args={[.9,3.5,1]}/><meshStandardMaterial color="#9b674d"/></mesh><CollisionVolume id="puran-gate-left" position={[-35.7,1.75,-8.8]} size={[.9,3.5,1]} onBounds={onBounds}/>
-    <mesh position={[-28.3,1.75,-8.8]} castShadow><boxGeometry args={[.9,3.5,1]}/><meshStandardMaterial color="#9b674d"/></mesh><CollisionVolume id="puran-gate-right" position={[-28.3,1.75,-8.8]} size={[.9,3.5,1]} onBounds={onBounds}/>
-    <mesh position={[-32,1.2,-8.8]}><torusGeometry args={[3.25,.28,10,24,Math.PI]}/><meshStandardMaterial color="#a96e50"/></mesh>
-    <Html position={[-32,4.22,-8.55]} center distanceFactor={12}><div className="district-sign" style={{'--sign':'#b87955'} as React.CSSProperties}><span>OLD CITY · DISTRICT 01</span><b>পুরান ঢাকা</b><small>PURAN DHAKA</small></div></Html>
-    {/* Signal poles and suspended power wires stay on the curb, outside all carriageways */}
-    {[-55,-32,-8].map((x,i)=><group key={`signal-${i}`} position={[x,0,-6.5]}><mesh position={[0,2.8,0]}><cylinderGeometry args={[.09,.13,5.6,7]}/><meshStandardMaterial color="#45463e"/></mesh><mesh position={[.36,4.6,0]}><boxGeometry args={[.65,1.05,.38]}/><meshStandardMaterial color="#30362f"/></mesh>{[0,1,2].map(n=><mesh key={n} position={[.36,4.92-n*.31,.21]}><sphereGeometry args={[.105,8,6]}/><meshStandardMaterial color={n===0?'#c34b3c':'#827f62'} emissive={n===0?'#bc332a':'#000000'} emissiveIntensity={night&&n===0?1:.05}/></mesh>)}</group>)}
-    {[-50,-42,-22,-14].map((x,i)=><group key={`wirepole-${i}`} position={[x,0,-6.5]}><mesh position={[0,4.1,0]}><cylinderGeometry args={[.1,.15,8.2,7]}/><meshStandardMaterial color="#594d3d"/></mesh><mesh position={[0,8.1,0]}><boxGeometry args={[.85,.08,.12]}/><meshStandardMaterial color="#45443c"/></mesh></group>)}
-    {[-50,-34,-18].map((start,i)=>{const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(start,8.05,-6.5),new THREE.Vector3(start+8,7.35,-6.5),new THREE.Vector3(start+16,8.05,-6.5)]);return <mesh key={`sagwire-${i}`} geometry={new THREE.TubeGeometry(curve,24,.022,5,false)}><meshStandardMaterial color="#262b29"/></mesh>;})}
-    {/* Corner shops along both boulevard sidewalks; facades face the road */}
-    {localShopRows.map((shop,i)=><PuranShop key={shop.id} id={shop.id} position={shop.p} rotationY={shop.r} label={['মুদি দোকান','বিরিয়ানি','চায়ের দোকান','ফার্মেসি','দর্জি','চায়ের দোকান'][i%6]} color={['#c88459','#98745b','#bd8954','#8b9a78','#aa6252','#b47b55'][i%6]} onBounds={onBounds}/>)}
-    {/* Dense weathered red-brick 2–4 storey streets, balconies, grills, parapets and rooftop tanks */}
-    {homes.map(([id,pos,width,depth,height,color])=><PuranResidence key={id} id={id} position={pos} width={width} depth={depth} height={height} color={color} onBounds={onBounds}/>)}
-    <PuranLandmark kind="temple" id="puran-temple" position={[-43,0,-32.4]} onBounds={onBounds}/>
-    <PuranLandmark kind="mosque" id="puran-mosque" position={[-20,0,-32.4]} onBounds={onBounds}/>
-  </group>;
+ return <group>
+  {/* Matte loop and the connected goli grid */}
+  <mesh position={[-31.5,-.06,-48]} receiveShadow><boxGeometry args={[53,.12,12]}/><meshStandardMaterial map={asphaltTexture} roughness={.94} metalness={0}/></mesh>
+  <mesh position={[-58,-.06,-24]} receiveShadow><boxGeometry args={[12,.12,48]}/><meshStandardMaterial map={asphaltTexture} roughness={.94} metalness={0}/></mesh><mesh position={[-5,-.06,-24]} receiveShadow><boxGeometry args={[12,.12,48]}/><meshStandardMaterial map={asphaltTexture} roughness={.94} metalness={0}/></mesh>
+  <mesh position={[-32,-.035,-26]} receiveShadow><boxGeometry args={[4.8,.07,40]}/><meshStandardMaterial map={asphaltTexture} color="#918574" roughness={.96} metalness={0}/></mesh><mesh position={[-32,-.035,-25]} receiveShadow><boxGeometry args={[44,.07,4.8]}/><meshStandardMaterial map={asphaltTexture} color="#918574" roughness={.96} metalness={0}/></mesh>
+  {[-34.55,-29.45].map(x=><mesh key={`curb-v${x}`} position={[x,.065,-26]}><boxGeometry args={[.16,.13,38]}/><meshStandardMaterial color="#aaa18e" roughness={.95}/></mesh>)}{[-27.55,-22.45].map(z=><mesh key={`curb-h${z}`} position={[-32,.065,z]}><boxGeometry args={[44,.13,.16]}/><meshStandardMaterial color="#aaa18e" roughness={.95}/></mesh>)}
+  {/* uninterrupted facade blocks hug both sides of each carriageway; storefronts are canvas-atlas mapped */}
+  <DhakaFacadeRow id="puran-main-north" position={[-31.5,0,-57]} length={50} night={night} onBounds={onBounds}/><DhakaFacadeRow id="puran-main-south" position={[-31.5,0,-39]} length={50} rotation={Math.PI} night={night} onBounds={onBounds}/>
+  <DhakaFacadeRow id="puran-goli-west" position={[-38,0,-26]} length={36} rotation={Math.PI/2} night={night} onBounds={onBounds}/><DhakaFacadeRow id="puran-goli-east" position={[-26,0,-26]} length={36} rotation={-Math.PI/2} night={night} onBounds={onBounds}/>
+  <DhakaFacadeRow id="puran-cross-north" position={[-32,0,-32]} length={40} night={night} onBounds={onBounds}/><DhakaFacadeRow id="puran-cross-south" position={[-32,0,-20]} length={40} rotation={Math.PI} night={night} onBounds={onBounds}/>
+  {/* Arched Puran gate */}<mesh position={[-35.7,1.75,-8.8]} castShadow><boxGeometry args={[.9,3.5,1]}/><meshStandardMaterial color="#9b674d"/></mesh><CollisionVolume id="puran-gate-left" position={[-35.7,1.75,-8.8]} size={[.9,3.5,1]} onBounds={onBounds}/><mesh position={[-28.3,1.75,-8.8]} castShadow><boxGeometry args={[.9,3.5,1]}/><meshStandardMaterial color="#9b674d"/></mesh><CollisionVolume id="puran-gate-right" position={[-28.3,1.75,-8.8]} size={[.9,3.5,1]} onBounds={onBounds}/><mesh position={[-32,1.2,-8.8]}><torusGeometry args={[3.25,.28,10,24,Math.PI]}/><meshStandardMaterial color="#a96e50"/></mesh><mesh position={[-32,3.6,-8.55]}><boxGeometry args={[7,.8,.45]}/><meshStandardMaterial color="#8d553f"/></mesh>
+  <Html position={[-32,3.6,-8.25]} center distanceFactor={12}><div className="district-sign"><b>পুরান ঢাকা</b><small>PURAN DHAKA</small></div></Html>
+  {/* utility poles and sagging service wires */}{[-56,-43,-30,-17,-5].map((x,i)=><group key={`utility-${i}`} position={[x,0,-8]}><mesh position={[0,3.1,0]}><cylinderGeometry args={[.12,.18,6.2,7]}/><meshStandardMaterial color="#777267" roughness={.98}/></mesh><mesh position={[0,6.1,0]}><boxGeometry args={[.9,.08,.12]}/><meshStandardMaterial color="#514d43"/></mesh></group>)}{[-49,-36,-23,-10].map((x,i)=>{const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(x,6.2,-8),new THREE.Vector3(x+6.5,5.45,-8),new THREE.Vector3(x+13,6.2,-8)]);return <mesh key={`wire-${i}`} geometry={new THREE.TubeGeometry(curve,20,.018,5,false)}><meshStandardMaterial color="#262b29"/></mesh>})}
+  {/* walled courtyards reserve public landmark plots with walk-in gates */}{[['school',-48,-32],['college',-16,-32],['university',-48,-16],['mosque',-16,-16],['madrasa',-48,-40],['temple',-16,-40],['church',-48,-24],['thana',-16,-24]].map(([name,x,z])=><Courtyard key={name} id={`plot-${name}`} position={[x as number,0,z as number]} openSide={1} onBounds={onBounds}/>)}
+  {(['mango','krishnochura','mango','krishnochura'] as const).map((tree,i)=><group key={i} position={[-52+i*12,0,-12]}><mesh position={[0,1.2,0]}><cylinderGeometry args={[.2,.35,2.4,8]}/><meshStandardMaterial color="#70533c"/></mesh><mesh position={[0,3.3,0]}><icosahedronGeometry args={[2.4,1]}/><meshStandardMaterial color={tree==='mango'?'#477949':'#a94738'} flatShading roughness={.9}/></mesh></group>)}
+ </group>;
 }
 
 function VehicleLights({ night, width, frontZ }: { night: boolean; width: number; frontZ: number }) {
@@ -560,7 +466,7 @@ function World({ position, setPosition, vehicle, onDistrict, honk, onCombat, onD
     <Sky sunPosition={timeOfDay==='night'?[0,-8,0]:timeOfDay==='evening'?[-8,3,8]:[80,30,20]} turbidity={timeOfDay==='night'?14:8} rayleigh={timeOfDay==='night'?.5:1.3} />
     <ambientLight color={0xfff4e0} intensity={0.45} /><hemisphereLight args={[0xfff6e5,0x706050,0.65]} /><directionalLight color={0xffe0ad} position={[-12,22,14]} intensity={1.15} castShadow shadow-mapSize={[1024,1024]} />
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.14, 0]} receiveShadow onClick={(e)=>{if(e.button===0){e.stopPropagation();doCombat();}}}><planeGeometry args={[150, 120]} /><meshStandardMaterial color="#8fa78a" /></mesh>
-    {/* connected arterial road */}<mesh position={[0, -0.06, 0]} receiveShadow><boxGeometry args={[120, 0.12, 12]} /><meshStandardMaterial map={asphaltTexture} roughnessMap={roughnessTexture} roughness={0.96} metalness={0} /></mesh>
+    {/* connected arterial road */}<mesh position={[0, -0.06, 0]} receiveShadow><boxGeometry args={[120, 0.12, 12]} /><meshStandardMaterial map={asphaltTexture} roughnessMap={roughnessTexture} roughness={0.94} metalness={0} /></mesh>
     {[-1,1].map(side=><group key={`walk-${side}`}><mesh position={[0,0,side*7.35]} receiveShadow><boxGeometry args={[120,.28,2.4]} /><meshStandardMaterial map={sidewalkTexture} roughnessMap={roughnessTexture} roughness={.94} /></mesh><mesh position={[0,.07,side*6.12]}><boxGeometry args={[120,.18,.16]} /><meshStandardMaterial color="#c4b89d" roughness={.88} /></mesh></group>)}
     {/* Short access streets link the boulevard to each new sidewalk plot without entering building footprints */}
     {[15,45].map(x=><Fragment key={`access-${x}`}>
@@ -572,6 +478,8 @@ function World({ position, setPosition, vehicle, onDistrict, honk, onCombat, onD
     {Array.from({length:8},(_,i)=><mesh key={`cross-${i}`} position={[-3.2+i*.9,.012,0]}><boxGeometry args={[.42,.025,6.8]} /><meshStandardMaterial color="#e8dfc7" /></mesh>)}
     {[[ -18,-2.8,1.2,.45 ],[-5,2.7,.8,.35],[12,-2.4,1.5,.4],[27,2.3,1,.32]].map(([x,z,sx,sz],i)=><mesh key={`puddle${i}`} rotation={[-Math.PI/2,0,0]} position={[x,.006,z]} scale={[sx,sz,1]}><circleGeometry args={[1,18]} /><meshStandardMaterial color="#668682" transparent opacity={.46} metalness={.55} roughness={.16} depthWrite={false} /></mesh>)}
     {Array.from({ length: 32 }, (_, i) => <mesh key={`dash${i}`} position={[-58 + i * 3.8, 0.008, 0]}><boxGeometry args={[1.5, 0.02, 0.13]} /><meshStandardMaterial color="#e6d6a1" /></mesh>)}
+    {[-1,1].flatMap(side=>Array.from({length:60},(_,i)=><mesh key={`curb-chip-${side}-${i}`} position={[-59+i*2,.09,side*6.12]}><boxGeometry args={[1.94,.16,.18]}/><meshStandardMaterial color={i%2?'#d7c394':'#33322e'} roughness={.96}/></mesh>))}
+    {Array.from({length:24},(_,i)=><mesh key={`street-litter-${i}`} rotation={[-Math.PI/2,0,(i*1.71)%3]} position={[-57+(i*19)%112,.012,(i%2?1:-1)*5.7]}><planeGeometry args={[.18+(i%3)*.04,.12+(i%4)*.025]}/><meshStandardMaterial color={i%3?'#a98d68':'#637d5d'} roughness={1} side={THREE.DoubleSide}/></mesh>)}
     {[-3,3].flatMap((z,side)=>Array.from({length:32},(_,i)=><mesh key={`lane-${side}-${i}`} position={[-58+i*3.8,.008,z]}><boxGeometry args={[1.5,.02,.13]}/><meshStandardMaterial color="#e6d6a1"/></mesh>))}
     {[-4.4, 4.4].map((z) => <mesh key={z} position={[0, 0, z]}><boxGeometry args={[120, 0.05, 0.18]} /><meshStandardMaterial color="#e7d4a3" /></mesh>)}
     <PuranDhakaDistrict night={timeOfDay==='night'} onBounds={registerCollision}/>
