@@ -30,7 +30,7 @@ Browser console-এ `window.__dhakaDebug` ব্যবহার করা যা
 
 ## যাচাই
 
-Inline scripts আলাদাভাবে `node --check`, নতুন IIFE-তে ESLint `no-undef`/`no-redeclare`/`no-const-assign`, storage/DOM/getter/yard assertions, `npm run build` এবং `git diff --check` চালানো হয়েছে। এগুলো browser gameplay test-এর বিকল্প নয়। হাতে পরীক্ষা এখনও দরকার: corrupt/partial save ও reset, বৃষ্টি-ঠান্ডা-ওষুধ cooldown, চার ধরনের গাড়ির braking/damage, district map bounds/zombie density, bank alarm ও squad cover/healing, এবং মোবাইল landscape touch/FPS দীর্ঘ session।
+পূর্ববর্তী পর্যায়ে কিছু অতিরিক্ত build/lint/assertion চালানোর কথা লেখা ছিল; এই checkout-এ সেগুলোর ফল পুনরায় যাচাই করা হয়নি। এই turn-এ সব inline script `node --check` এবং `git diff --check` চালানো হয়েছে। এগুলো browser gameplay test-এর বিকল্প নয়। হাতে পরীক্ষা এখনও দরকার: corrupt/partial save ও reset, বৃষ্টি-ঠান্ডা-ওষুধ cooldown, চার ধরনের গাড়ির braking/damage, district map bounds/zombie density, bank alarm ও squad cover/healing, এবং মোবাইল landscape touch/FPS দীর্ঘ session।
 
 ## এই পরিবর্তনের অবস্থা (২০২৬-১২-২০)
 
@@ -42,3 +42,14 @@ Inline scripts আলাদাভাবে `node --check`, নতুন IIFE-ত
 ## এই turn-এর validation সীমা
 
 সব inline script ব্লক আলাদা করে `node --check`-এ parse হয়েছে (৩১টি script, ০ syntax error); `git diff --check`-ও চালানো হয়েছে। এগুলো শুধু syntax/whitespace validation। Browser gameplay, rendering/FPS, save reload, interaction paths, mobile touch এবং `npm run build` চালানো বা যাচাই করা হয়নি। উপরের অসম্পূর্ণ বিষয়গুলোকে done বলে ধরা যাবে না।
+
+## সর্বশেষ পোলিশ (২০২৬-১২-২০)
+
+- `B[0]`-এর `FIT.home`-এ বিদ্যমান বিছানা/চাদর/বালিশ, টেবিল-চেয়ার, শেলফ/আলমারি, ছবি এবং fan/light-এর সঙ্গে রান্নাঘরের টাইলস, sink, stove/pots, house plant ও wall frame যোগ/সামঞ্জস্য করা হয়েছে। ষোড়শ furniture (`sp-16`) কক্ষগুলোতে carpet, sofa/coffee table, curtains, fridge, bookshelf, kitchen props ও bathroom basin/mirror/tub/toilet আছে। `VOICE_DATA` ও ডায়ালগ পরিবর্তন করা হয়নি।
+- `sp-16` movable furniture-এর world-space bounding rectangle এখন furniture transform বদলালে পুনর্গণনা হয়; তাৎক্ষণিক movement ও save/load startup-এ collision list sync হয়। ছোট décor/curtains/rug-কে blocker করা হয় না। Collision bounds floor bounding-box থেকে AABB হিসেবে আনুমানিক; অতএব ঘোরানো আসবাবের corner-এ সামান্য বেশি collision হতে পারে।
+- Save/reset chain-এ `sp-23` validation যোগ হয়েছে; malformed door/hit/loot maps বাদ যায়, base save অনুপস্থিত/অবৈধ হলে run key-গুলো পরিষ্কার হয়। `window.__dhakaInteriorDebug.check()` floor-save validity ও furniture collision count দেখায়।
+- আগের `__dhakaInteriorDebug` এবং `__dhakaDebug` methods অপরিবর্তিত রাখা হয়েছে; অতিরিক্ত helper দিয়ে debug object replace করা হয়নি।
+
+### যাচাইয়ের রিপোর্ট
+
+এই turn-এ `zombie-bangla.html`-এর সব ৩২টি inline script block আলাদাভাবে `node --check`-এ parse হয়েছে; ০ syntax failure। `git diff --check`-ও চালানো হয়েছে। Browser/Three.js runtime, save-reload, reset, multi-floor movement, touch controls ও FPS device-এ পরীক্ষা করা হয়নি। বিশেষ করে interior upper-floor gameplay এবং bounding-box collision বাস্তব handset/desktop browser-এ hands-on test এখনও প্রয়োজন; parse check-কে gameplay pass হিসেবে ধরা যাবে না।
