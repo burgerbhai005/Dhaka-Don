@@ -1199,4 +1199,118 @@ if(playerCamp&&(campFireT-=dt)<=0){campFireT=.42;const target=zs.filter(o=>!o.bi
   // Existing endgame scene() and the existing say()/talk() path remain untouched.
 })();
 </script>
+<script>
+// আঠারোতম সংযোজন: নতুন অঞ্চল, পারফরম্যান্স, গল্প-শেষ, আর ভবিষ্যৎ অডিও প্যাক হুক।
+(()=>{
+  const W18={zones:[
+    {id:'old',name:'পুরান ঢাকা',x:285,z:-35,color:'#b98755'},
+    {id:'tea',name:'সিলেট চা বাগান',x:-305,z:-190,color:'#4f9a58'},
+    {id:'sea',name:'কক্সবাজার',x:300,z:220,color:'#35a2c2'}
+  ]};
+  const raw18=()=>{try{return JSON.parse(localStorage.getItem('sp-world')||'{}')}catch(_e){return {}}};
+  const defaults18={version:1,unlocked:{old:1,tea:1,sea:1},audioStatus:'প্যাক নেই'};
+  const valid18=raw18();W18.data={...defaults18,...valid18,unlocked:{...defaults18.unlocked,...(valid18.unlocked||{})}};
+  const persist18=()=>{try{localStorage.setItem('sp-world',JSON.stringify(W18.data))}catch(_e){}};persist18();
+
+  // No external assets: simple authored geometry; every solid obstacle also gets an AABB in rects.
+  const group18=new T3.Group();group18.name='WorldZones18';sc.add(group18);
+  const solid18=(x,z,w,d)=>rects.push([x-w/2,z-d/2,x+w/2,z+d/2]);
+  const roof18=(x,z,w,d,h,col)=>{box(col,w,h,d,x,h/2,z,group18);box('#59463b',w+.35,.25,d+.35,x,h+.12,z,group18);solid18(x,z,w,d)};
+  // Old Dhaka: tight alleys, low roofline and small parapets.
+  box('#b99b71',104,.18,74,285,-.12,-35,group18);
+  for(let r=0;r<4;r++)for(let c=0;c<5;c++){
+    const x=250+c*14+(r%2)*3,z=-60+r*15;
+    if(c===2)continue;
+    roof18(x,z,10,10,4+(c+r)%3,'#'+['bd785c','d1a06f','a85e4d','c78f63'][(r+c)%4]);
+    box('#624d3b',.22,1.1,10.4,x+5.2,1.5,z,group18);
+  }
+  // Sylhet tea hills: softly stepped green mounds and visible crop rows.
+  for(let h=0;h<9;h++){
+    const x=-342+(h%3)*32,z=-219+Math.floor(h/3)*27;
+    const hill=box('#548b4c',28,5+(h%3)*1.8,24,x,2.4,z,group18,BALL);hill.scale.set(1.1,.4,1);
+    for(let row=0;row<4;row++)for(let col=0;col<4;col++){
+      const tx=x-9+col*6,tz=z-7+row*4;
+      const bush=box('#377643',1.5,.55,1,tx,.55,tz,group18,BALL);bush.scale.set(1.1,.5,1);
+    }
+  }
+  // Cox's Bazar: sand, shallow water, dune edge and 3 lightweight wave strips.
+  box('#e6c58c',118,.12,52,300,-.1,220,group18);
+  box('#398da8',118,.12,23,300,-.07,257,group18);
+  for(let i=0;i<7;i++){
+    const palmX=250+i*16,palmZ=203+(i%2)*8;
+    box('#775334',.45,5,.45,palmX,2.5,palmZ,group18).rotation.z=.12;
+    for(let k=0;k<5;k++){const leaf=box('#377b46',3.2,.18,.42,palmX+Math.cos(k*1.26)*1.25,4.8+Math.sin(k*1.26)*.4,palmZ+Math.sin(k*1.26)*1.25,group18);leaf.rotation.y=k*1.26}
+  }
+  const waves18=[];for(let i=0;i<3;i++)waves18.push(box('#79c8d0',104,.12,.42,300,.04,248+i*5,group18));
+
+  // A few small, locally-built birds/cattle; animate only when the player is in the nearby zone.
+  const fauna18=[];
+  for(let i=0;i<12;i++){
+    const flock=i<7,home=flock?W18.zones[i%3]:W18.zones[(i+1)%3],x=home.x+(i%4-1.5)*8,z=home.z+(i%3-1)*7;
+    const g=new T3.Group();g.position.set(x,flock?8:0,z);group18.add(g);
+    if(flock){box('#eee4c8',.55,.22,.32,0,0,0,g,BALL);for(const side of[-1,1]){const wing=box('#c6d5d2',.38,.07,.25,side*.24,.08,0,g);wing.name='wing';}}
+    else{box('#eee1c6',1.35,.85,.75,0,.72,0,g,BALL);box('#9c6b4a',.55,.55,.5,0,1.12,.48,g,BALL);for(const side of[-1,1])box('#494039',.15,.62,.16,side*.42,.3,-.13,g);box('#d1b589',.55,.13,.18,0,1.48,.72,g)}
+    fauna18.push({g,x,z,flock,phase:i*.71});
+  }
+
+  const clamp18=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const zoneAt18=(x,z)=>W18.zones.find(q=>Math.abs(x-q.x)<(q.id==='old'?60:65)&&Math.abs(z-q.z)<(q.id==='old'?46:48));
+  let oldMi18=mi,ending18=null,open18=false,line18=0,tick18=0,gfx18=-1;
+  const storyEnd18=[
+    [['রাশেদ','ওষুধ নিয়ে ফিরেছি মা।'],['মা','বাইরে সাবধানে যাস বাবা।']],
+    [['রফিক','থানার গেট পেরোনো সহজ ছিল না।'],['রাশেদ','এখন একসাথে থাকব।']],
+    [['মিতু','বাজারের মানুষগুলো নিরাপদ।'],['রাশেদ','চলো, পরের গন্তব্যে।']],
+    [['কালাম','গাড়িটা রাস্তায় নামানোর মতো হয়েছে।'],['রাশেদ','হাসপাতালে পৌঁছাতে এটা কাজে লাগবে।']],
+    [['মিতু','ভ্যাকসিনটা হাতে এসেছে!'],['রফিক','বাড়ি ফেরার রাস্তা পরিষ্কার রাখো।']]
+  ];
+  const dlg18=document.createElement('div');dlg18.id='story-card-18';dlg18.style.cssText='position:absolute;inset:0;z-index:45;display:none;place-items:center;background:#101820d9;padding:16px;box-sizing:border-box;touch-action:manipulation';
+  dlg18.innerHTML='<section style="width:min(700px,96vw);padding:20px;border-radius:18px;background:#fff1d8;color:#2b211c;border:3px solid #b98a55;text-align:center"><header style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b data-t></b><span data-b style="padding:3px 12px;border-radius:99px;background:#b6323a;color:white"></span></header><div style="display:flex;align-items:center;gap:14px;margin:18px 0"><span data-p style="font-size:48px"></span><p data-l style="font-size:clamp(18px,4vw,24px);text-align:left"></p></div><button data-s>স্কিপ</button> <button data-n>পরের লাইন ▶</button><small data-c style="display:block;margin-top:8px"></small></section>';
+  $('wrap').appendChild(dlg18);
+  const q18=s=>dlg18.querySelector(s),t18=q18('[data-t]'),b18=q18('[data-b]'),p18=q18('[data-p]'),l18=q18('[data-l]'),c18=q18('[data-c]'),n18=q18('[data-n]');
+  const lineSet18=()=>{if(!ending18)return;const a=ending18.lines[line18];if(!a)return close18();t18.textContent=ending18.title;b18.textContent=ending18.badge;p18.textContent=ending18.portrait;l18.textContent=a[1];l18.dataset.speaker=a[0];c18.textContent=`${line18+1} / ${ending18.lines.length} · ${a[0]}`;n18.textContent=line18===ending18.lines.length-1?'শেষ ✓':'পরের লাইন ▶';try{say(a[0]+': '+a[1]);if(typeof talk==='function')talk(a[0]+': '+a[1],1)}catch(_e){}};
+  const show18=d=>{if(!d)return;ending18=d;line18=0;open18=true;dlg18.style.display='grid';document.exitPointerLock?.();lineSet18()};
+  const close18=()=>{open18=false;dlg18.style.display='none';ending18=null};
+  const advance18=()=>{if(!open18)return;if(++line18>=ending18.lines.length)close18();else lineSet18()};
+  q18('[data-n]').onclick=e=>{e.stopPropagation();advance18()};q18('[data-s]').onclick=e=>{e.stopPropagation();close18()};dlg18.addEventListener('click',e=>{if(!e.target.closest('button'))advance18()});
+  addEventListener('keydown',e=>{if(!open18)return;if(['Enter','Space','ArrowRight'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();advance18()}else if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();close18()}},{capture:true});
+  // Wrap original scene with the same click-to-advance card; the old timeout scene remains the fallback.
+  const sceneOld18=scene;scene=lines=>{try{const flat=Array.isArray(lines)?lines.flat(Infinity).filter(v=>typeof v==='string'):[];if(flat.length){show18({title:'শেষ প্রহর',badge:'সমাপ্তি',portrait:'🏠',lines:flat.map(v=>['রাশেদ',v])});return}}catch(_e){}return sceneOld18(lines)};
+  // Add one short completion beat after existing next-mission opening scene has been dismissed.
+  const updateOld18=update;
+  update=dt=>{
+    if(open18)return;
+    const uiOpen18=[phone,bagBox,sheet].some(e=>e&&e.style.display!=='none');
+    if(uiOpen18)return;
+    updateOld18(dt);
+    if(!run)return;
+    if(mi!==oldMi18){if(mi>oldMi18&&oldMi18<5)ending18={title:`মিশন ${oldMi18+1} সম্পন্ন`,badge:'অভিযান',portrait:'✅',lines:storyEnd18[oldMi18]};oldMi18=mi}
+    const priorStory18=document.querySelector('.story17.on');
+    if(ending18&&!open18&&!priorStory18){const next=ending18;show18(next)}
+    const region=zoneAt18(P.x,P.z);if(region&&region.id!==W18.lastZone){W18.lastZone=region.id;say('📍 '+region.name+' এলাকায় প্রবেশ');}
+    if((tick18+=dt)>.15){tick18=0;waves18.forEach((w,i)=>{w.position.x=300+Math.sin(time*.4+i)*4});
+      for(const actor of [...zs,...gang]){const dist=Math.hypot(actor.x-P.x,actor.z-P.z);if(dist<70&&actor.g?.arms){const arms=actor.g.arms;if(!actor.g.userData.baseArm18)actor.g.userData.baseArm18=arms.map(a=>a.rotation.x);const sway=Math.sin(time*7+(actor.x||0))*(actor.sp?0.18:0.11);if(arms[0])arms[0].rotation.x=actor.g.userData.baseArm18[0]+sway;if(arms[1])arms[1].rotation.x=actor.g.userData.baseArm18[1]-sway;}}
+      fauna18.forEach(a=>{const dist=Math.hypot(a.x-P.x,a.z-P.z);a.g.visible=dist<145;if(dist>145)return;a.g.position.y=a.flock?8+Math.sin(time*2+a.phase)*.65:Math.abs(Math.sin(time*1.7+a.phase))*.05;if(a.flock){a.g.rotation.y=time*1.1+a.phase;a.g.children.slice(1).forEach((w,k)=>w.rotation.z=Math.sin(time*12+a.phase+k)*.35)}else{a.g.position.x=a.x+Math.sin(time*.28+a.phase)*1.5;a.g.rotation.y=Math.sin(time*.28+a.phase)*.3}});
+      if(zoneAt18(P.x,P.z)?.id==='sea')sc.fog.color.set('#b4d9dc');else if(zoneAt18(P.x,P.z)?.id==='tea')sc.fog.color.set('#d6dfbd');else sc.fog.color.set('#f6c58a');
+    }
+    // Low/mobile modes keep a conservative pixel ratio and skip distant ambient animation work.
+    if(gfx18!==set5.gfx){gfx18=set5.gfx;const cap=set5.gfx===0?.85:set5.gfx===1?1:Math.min(devicePixelRatio,1.5);ren.setPixelRatio(cap);}
+  };
+  const drawOld18=draw;
+  draw=()=>{
+    drawOld18();const region=zoneAt18(P.x,P.z);if(region){$('hud').innerHTML+=`<br>🗺 ${region.name}`;}
+    const mctx=mg,px=x=>clamp18(65+x*.56,3,127),pz=z=>clamp18(4+(z+80)*.32,3,127);
+    for(const z of W18.zones){mctx.fillStyle=z.color;mctx.globalAlpha=.72;mctx.beginPath();mctx.arc(px(z.x),pz(z.z),z.id==='old'?7:8,0,Math.PI*2);mctx.fill();mctx.globalAlpha=1;mctx.fillStyle='#fff';mctx.font='8px sans-serif';mctx.fillText(z.id==='old'?'পুরান':z.id==='tea'?'চা':'সৈকত',clamp18(px(z.x)-9,2,110),clamp18(pz(z.z)-9,8,125))}
+  };
+  const jobOld18=job;job=()=>{const j=jobOld18();if(j)return j;const z=zoneAt18(P.x,P.z);return z?['🗺 '+z.name,()=>say(z.name+' — নতুন মানচিত্র অঞ্চল। চারপাশ ঘুরে দেখো।')]:undefined};
+  const cardOld18=card;card=(...a)=>open18?undefined:cardOld18(...a);
+  const shootOld18=shoot;shoot=(...a)=>open18?undefined:shootOld18(...a);
+  const saveOld18=save;save=(...a)=>{saveOld18(...a);persist18()};
+  const startOld18=start;start=(...a)=>{const r=startOld18(...a);oldMi18=mi;close18();return r};
+
+  // Future ElevenLabs base64 pack hook. Empty by default; no fake or remote audio is shipped.
+  const audio18={status:'প্যাক নেই',play(key){let pack={};try{pack=JSON.parse(localStorage.getItem('sp-audio')||'{}')}catch(_e){}const src=pack&&pack[key];if(typeof src!=='string'||!/^data:audio\/(mpeg|wav|ogg|mp4|aac);base64,/.test(src)){this.status='প্যাক নেই';return false}try{const a=new Audio(src);a.play();this.status='অডিও চলছে';a.onended=()=>this.status='অডিও প্রস্তুত';return true}catch(_e){this.status='প্লে ব্যর্থ';return false}},statusText(){return this.status}};
+  try{window.DhakaDonAudio=audio18}catch(_e){}
+  const status18=document.createElement('small');status18.textContent='♪ অডিও স্লট: '+audio18.status;status18.style.cssText='position:absolute;right:8px;bottom:4px;z-index:3;color:#fff;background:#1119;padding:2px 6px;border-radius:5px;pointer-events:none';$('wrap').appendChild(status18);
+})();
+</script>
 </body></html>
