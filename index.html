@@ -1071,4 +1071,132 @@ if(playerCamp&&(campFireT-=dt)<=0){campFireT=.42;const target=zs.filter(o=>!o.bi
 };
 })();
 </script>
+<script>
+// ষোড়শ: বাজারের মজুত, মানচিত্রের গ্রাম-খাল/ক্যাম্প স্তর, নিরাপদ ক্যাম্প সীমানা।
+(()=>{
+  const c16={campX:-345,campZ:60,inner:41,outer:58,marketX:-155,marketZ:-32};
+  const marketName16=/কাঁচাবাজার|মুদি|আড়ত|সবজি|ফল/;
+  const marketFixtures16=[];
+  const aabb16=(x,z,w,d)=>rects.push([x-w/2,z-d/2,x+w/2,z+d/2]);
+  // Grocery interiors already exist; add a rear shelf, center counter and produce baskets without replacing FIT/INN.
+  B.forEach((b,i)=>{
+    if(!marketName16.test(String(b.name||'')))return;
+    const room=INN[i],exterior=EXT[i]?.g;if(!room)return;
+    const fx=b.x,fz=b.z+b.f*1;
+    const shelfZ=b.z-b.f*3.75,counterZ=b.z+b.f*2.65,basketZ=b.z+b.f*1.2;
+    const shelf=box('#765237',4.1,2.25,.48,fx,1.18,shelfZ,room);
+    box('#5a3d2b',4.25,.12,.56,fx,2.34,shelfZ,room);
+    for(const sy of[.62,1.3,1.98])box('#8a6745',4,.09,.5,fx,sy,shelfZ,room);
+    for(let row=0;row<3;row++)for(let col=0;col<7;col++)box(['#d74a32','#4d9a4a','#e4b33a','#c68a4e'][((row*3+col+i)%4)],.36,.33,.34,fx-1.65+col*.55,.84+row*.62,shelfZ+b.f*.31,room);
+    aabb16(fx,shelfZ,4.35,.72);
+    box('#75503a',3.3,.72,.9,fx,.52,counterZ,room);box('#c49a66',3.5,.12,1,fx,.94,counterZ,room);aabb16(fx,counterZ,3.5,1.02);
+    for(const side of[-1,1]){
+      const bx=fx+side*2.15;
+      box('#9b6b37',.82,.43,.78,bx,.27,basketZ,room,CYL);
+      box(side<0?'#519244':'#d94c36',.6,.48,.58,bx,.65,basketZ,room,BALL);
+      aabb16(bx,basketZ,.84,.82);
+      if(exterior){box('#8a5f36',.76,.4,.7,bx,.25,b.z+b.f*5.65,exterior,CYL);box(side<0?'#4b963f':'#d34632',.54,.38,.52,bx,.57,b.z+b.f*5.65,exterior,BALL)}
+    }
+    marketFixtures16.push({x:fx,z:fz});
+  });
+
+  // Keep this guard independent of the earlier fifteenth-block locals: normalize before testing the east-gate exception.
+  const update16=update;
+  update=dt=>{
+    update16(dt);if(!run)return;
+    for(const zombie of [...zs]){
+      if(!zs.includes(zombie)||zombie.big)continue;
+      const dx=zombie.x-c16.campX,dz=zombie.z-c16.campZ,d=Math.hypot(dx,dz),inv=d||1;
+      const nx=dx/inv,nz=dz/inv;
+      const inGate=Math.abs(dz)<8&&dx>0&&dx<c16.outer+8;
+      if(d<c16.inner&&!inGate){
+        zombie.x=c16.campX+nx*(c16.inner+.8);zombie.z=c16.campZ+nz*(c16.inner+.8);
+        zombie.hp-=dt*.2;
+        if(zombie.hp<=0&&zs.includes(zombie))hit(zombie,1);
+      }
+    }
+  };
+
+  const draw16=draw;
+  draw=()=>{
+    draw16();
+    const scale=mapFull?.214:.55,clampMap16=v=>Math.max(12,Math.min(118,v)),mx=clampMap16(X5(c16.campX)),my=clampMap16(Z5(c16.campZ));
+    mg.save();
+    mg.globalAlpha=.2;mg.fillStyle='#596b3d';mg.fillRect(mx-c16.outer*scale,my-c16.outer*scale,c16.outer*2*scale,c16.outer*2*scale);
+    mg.globalAlpha=.95;mg.strokeStyle='#78904d';mg.lineWidth=3;mg.beginPath();mg.arc(mx,my,c16.outer*scale,0,Math.PI*2);mg.stroke();
+    mg.strokeStyle='#b7c18a';mg.lineWidth=1.4;mg.beginPath();mg.arc(mx,my,c16.inner*scale,0,Math.PI*2);mg.stroke();
+    mg.fillStyle='#dce8b0';mg.font='bold 10px sans-serif';mg.textAlign=mx>95?'right':'center';mg.fillText('সেনা ক্যাম্প',mx+(mx>95?-5:0),my+3);
+    // দক্ষিণের তিনটি খাল/নদী ও সংযোগ সেতু। rc/X5/Z5 ব্যবহার করে একই map scale বজায় রাখা হয়।
+    for(const rz of[-110,-175,-235]){
+      const riverY=clampMap16(Z5(rz));mg.fillStyle='#347fa0';mg.fillRect(3,riverY-2,124,4);
+      for(const bridgeX of[-185,-45,110]){const bx=clampMap16(X5(bridgeX));mg.fillStyle='#5d5140';mg.fillRect(bx-3,riverY-5,6,10)}
+    }
+    rc('#a67b43',c16.marketX,c16.marketZ,48,30);rc('#d7bb81',c16.marketX,c16.marketZ,42,24);
+    mg.fillStyle='#33251c';mg.font='bold 9px sans-serif';mg.fillText('বাজার',X5(c16.marketX),Z5(c16.marketZ)+3);
+    mg.restore();
+  };
+
+  const job16=job;
+  job=()=>{
+    const existing=job16();if(existing)return existing;
+    if(!car){const stall=marketFixtures16.find(m=>Math.hypot(P.x-m.x,P.z-m.z)<3.2);if(stall)return['🧺 বাজারের তাক দেখো',()=>say('তাকের ঝুড়িতে চাল, ডাল আর তাজা সবজি সাজানো আছে।')];}
+    return undefined;
+  };
+})();
+</script>
+<script>
+// সপ্তদশ: ছয় মিশনের সংলাপ-দৃশ্য; সব নাম/ইভেন্ট এই IIFE-তে সীমাবদ্ধ।
+(()=>{
+  const episodes17=[
+    {title:'দিন ১ · মায়ের জন্য ওষুধ',badge:'পরিবার',portrait:'👩🏽',lines:[['মা','ঘরের ওষুধ শেষ। মা ফার্মেসি থেকে কিছু আনতে হবে।'],['রাশেদ','মা, দরজা বন্ধ রাখো। আমি ওষুধ নিয়ে ফিরছি।'],['রেডিও','মোহাম্মদপুরের রাস্তায় সংক্রমিতদের চলাচল দেখা গেছে।'] ]},
+    {title:'দিন ২ · থানার ডাক',badge:'পুলিশ',portrait:'👮🏽',lines:[['রফিক','আমি থানায় আটকা। গেটের বাইরে জম্বির দল।'],['রাশেদ','ধরে থাকো রফিক ভাই—আমি তোমাকে নিতে আসছি।'],['রফিক','সাবধানে এসো। গুলির বাক্সটা ভেতরে আছে।']]},
+    {title:'দিন ৩ · বাজারের ভিড়',badge:'সঙ্গী',portrait:'👩🏽‍⚕️',lines:[['মিতু','কাঁচাবাজারে খাবার আছে, কিন্তু লোকজন বেরোতে পারছে না।'],['রাশেদ','আগে পথটা পরিষ্কার করি। তারপর সবাইকে নিয়ে যাব।'],['মিতু','আমি তোমার দলের সঙ্গে থাকব—গুলির শব্দ শুনলেই নিচু হও।']]},
+    {title:'দিন ৪ · গ্যারেজের চাবি',badge:'মেকানিক',portrait:'🧑🏽‍🔧',lines:[['কালাম','গাড়ি চালু করতে পারি, কিন্তু যন্ত্রাংশ গ্যারেজেই রয়ে গেছে।'],['রাশেদ','তুমি গাড়িটা ঠিক করো। আমি দরজাটা সামলাব।'],['কালাম','চাবি নাও—হাসপাতাল পর্যন্ত গেলে দ্রুত ফিরতে পারব।']]},
+    {title:'দিন ৫ · হাসপাতালের সংকেত',badge:'সতর্কতা',portrait:'🧟',lines:[['মিতু','ল্যাবে ভ্যাকসিন আছে। কিন্তু সর্দার জম্বিটা করিডোর পাহারা দিচ্ছে।'],['রফিক','দূর থেকে নিশানা করো—ওর আঘাত খুব শক্ত।'],['রাশেদ','আমি ওকে ব্যস্ত রাখছি। ভ্যাকসিনটা নিয়ে বেরিয়ে এসো!']]},
+    {title:'দিন ৬ · শেষ প্রহর',badge:'ফিরে চলো',portrait:'🏠',lines:[['কালাম','গাড়ি প্রস্তুত। ভ্যাকসিন নিয়ে বাড়ির পথে চলো।'],['মা','রাশেদ, বাইরে কী হয়েছে? সবাইকে নিরাপদে আনতে পেরেছিস?'],['রাশেদ','ভোর হচ্ছে মা। এবার ঢাকাকে আবার গড়ব।']]}
+  ];
+  const emergency17={title:'জরুরি মোড় · সর্দার কাছে',badge:'বিপদ',portrait:'⚠️',lines:[['রফিক','সর্দারটা তোমার দিকেই আসছে—পাশ কাটিয়ে গুলি করো!'],['মিতু','আমি পেছনটা সামলাচ্ছি। এখনই ল্যাবের দরজা খোলো!']]};
+  const style17=document.createElement('style');
+  style17.textContent=`.story17{position:absolute;inset:0;z-index:40;display:none;place-items:center;padding:clamp(12px,4vw,40px);box-sizing:border-box;background:linear-gradient(135deg,#17120fe8,#2b211ccf);color:#2b211c;font-family:'Hind Siliguri',sans-serif;touch-action:manipulation;cursor:pointer}.story17.on{display:grid}.story17-card{width:min(780px,96vw);max-height:94dvh;overflow:auto;background:linear-gradient(145deg,#fff7e5,#f2d9b7);border:3px solid #b98a55;border-radius:22px;box-shadow:0 20px 65px #0009;padding:clamp(16px,4vw,32px);box-sizing:border-box}.story17-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.story17-title{font-size:clamp(20px,4vw,32px);font-weight:700;margin:0}.story17-badge{border-radius:999px;background:#c8323c;color:#fff;padding:3px 12px;font-weight:700;white-space:nowrap}.story17-dialog{display:grid;grid-template-columns:clamp(64px,15vw,104px) 1fr;gap:16px;align-items:center;background:#fffaf0;border:1px solid #dfc39c;border-radius:16px;padding:16px;min-height:118px}.story17-portrait{width:clamp(60px,14vw,96px);height:clamp(60px,14vw,96px);display:grid;place-items:center;border-radius:22px;background:linear-gradient(145deg,#e7bc7e,#d88b61);border:3px solid #fff;box-shadow:0 3px 12px #6b402455;font-size:clamp(36px,9vw,64px)}.story17-speaker{font-size:clamp(16px,3vw,21px);font-weight:700;color:#a33239}.story17-line{font-size:clamp(18px,4vw,25px);line-height:1.45;margin:4px 0 0}.story17-actions{display:flex;justify-content:space-between;gap:10px;margin-top:16px}.story17-actions button{min-height:46px;touch-action:manipulation}.story17-skip{background:#66564b!important}.story17-progress{font-size:14px;opacity:.78;margin-top:10px;text-align:center}@media(max-height:480px){.story17-card{padding:12px 18px}.story17-top{margin-bottom:8px}.story17-dialog{min-height:76px;padding:9px}.story17-actions{margin-top:8px}.story17-progress{margin-top:4px}}`;
+  document.head.appendChild(style17);
+  const overlay17=document.createElement('div');overlay17.className='story17';overlay17.setAttribute('role','dialog');overlay17.setAttribute('aria-modal','true');overlay17.setAttribute('aria-label','মিশনের গল্প');
+  overlay17.innerHTML='<section class="story17-card"><header class="story17-top"><h2 class="story17-title"></h2><span class="story17-badge"></span></header><div class="story17-dialog"><div class="story17-portrait"></div><div><div class="story17-speaker"></div><p class="story17-line"></p></div></div><div class="story17-actions"><button class="story17-skip" type="button">এখন এড়িয়ে যাও</button><button class="story17-next" type="button">পরের কথা ▶</button></div><div class="story17-progress"></div></section>';
+  document.getElementById('wrap').appendChild(overlay17);
+  const title17=overlay17.querySelector('.story17-title'),badge17=overlay17.querySelector('.story17-badge'),portrait17=overlay17.querySelector('.story17-portrait'),speaker17=overlay17.querySelector('.story17-speaker'),line17=overlay17.querySelector('.story17-line'),progress17=overlay17.querySelector('.story17-progress'),next17=overlay17.querySelector('.story17-next'),skip17=overlay17.querySelector('.story17-skip');
+  let active17=null,index17=0,storyOpen17=false,lastMission17=-1,bossCue17=false,queue17=[];
+  const setLine17=()=>{
+    if(!active17)return;
+    const entry=active17.lines[index17];if(!entry)return close17();
+    const [speaker,text]=entry;title17.textContent=active17.title;badge17.textContent=active17.badge;portrait17.textContent=active17.portrait;speaker17.textContent=speaker;line17.textContent=text;progress17.textContent=`${index17+1} / ${active17.lines.length} · পরের লাইনে যেতে চাপ দাও`;
+    next17.textContent=index17===active17.lines.length-1?'দৃশ্য শেষ ✓':'পরের কথা ▶';
+    try{say(text);if(typeof talk==='function')talk(text,1)}catch(_e){}
+  };
+  const open17=story=>{
+    if(!story||!Array.isArray(story.lines)||storyOpen17)return false;
+    if(phone)phone.style.display='none';if(bagBox)bagBox.style.display='none';if(sheet)sheet.style.display='none';
+    active17=story;index17=0;storyOpen17=true;overlay17.classList.add('on');document.exitPointerLock?.();setLine17();return true;
+  };
+  const close17=()=>{storyOpen17=false;overlay17.classList.remove('on');active17=null;};
+  const advance17=()=>{if(!storyOpen17)return;index17++;if(index17>=active17.lines.length){close17();return}setLine17()};
+  const skipScene17=()=>{if(!storyOpen17)return;close17()};
+  next17.addEventListener('click',e=>{e.stopPropagation();advance17()});skip17.addEventListener('click',e=>{e.stopPropagation();skipScene17()});
+  overlay17.addEventListener('click',e=>{if(!e.target.closest('.story17-actions'))advance17()});
+  overlay17.addEventListener('touchend',e=>{if(e.target===overlay17)e.preventDefault()},{passive:false});
+  addEventListener('keydown',e=>{if(!storyOpen17)return;if(['Enter','Space','ArrowRight'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();advance17()}else if(e.code==='Escape'||e.code==='Backspace'){e.preventDefault();e.stopImmediatePropagation();skipScene17()}},{capture:true});
+
+  const update17=update;
+  update=dt=>{
+    if(storyOpen17)return;
+    update17(dt);
+    if(!run)return;
+    if(lastMission17!==mi){lastMission17=mi;bossCue17=false;open17(episodes17[mi]);return}
+    if(mi===4&&!bossCue17&&boss&&Math.hypot(P.x-boss.x,P.z-boss.z)<32){bossCue17=true;open17(emergency17)}
+  };
+  const draw17=draw;
+  draw=()=>{draw17();if(storyOpen17)overlay17.classList.add('on')};
+  const card17=card;
+  card=(...args)=>{if(storyOpen17)return;return card17(...args)};
+  // Existing endgame scene() and the existing say()/talk() path remain untouched.
+})();
+</script>
 </body></html>
