@@ -52,3 +52,14 @@
 ### পরীক্ষা সীমা
 
 - Inline script syntax, production build ও diff whitespace automation যাচাই করা হয়েছে। বাড়ির collision/দরজা toggle, market UI flow, নতুন player starting weapon flow, mobile touch/FPS, NPC render/load ও দীর্ঘ save/play session হাতে পরীক্ষা করা হয়নি। ElevenLabs ZIP/base64 pack নেই বলে বাস্তব অডিও playback-ও যাচাই করা হয়নি।
+
+## ২৩তম ব্লক: খালি হাত, নিরাপদ উঠান ও আসবাব সরানো
+
+- `index.html` (এই repo-তে `zombie-bangla.html` নামে ফাইল নেই)-এর শেষে নতুন IIFE যোগ: শুরু/`start()`-ভিত্তিক respawn-এ `window.HELD=null`, `window.drawn=null`, `wi=4`; নতুন গেমে গুলি ০। আগের অস্ত্র/সেভ থাকলেও হাতে নিজে থেকে ওঠে না। বাড়ির স্টোরেজ কার্ডে ব্যাট/দা/কুড়াল ও কেনা পিস্তল তুললে held model/weapon state সক্রিয় হয়।
+- উঠান `HX±17`, `HZ-17..+29`-এ জম্বি ঢুকলে নিকটতম সীমানার বাইরে ঠেলে দেয়; খেলোয়াড় উঠানে থাকলে কাছের boundary zombies-এর গতি আটকে যায়। পুরোনো বাড়ির lock state (`sp-home`) অনুযায়ী সদর দরজা/জানালার collider `rects`-এ নিশ্চিত হয়; আগের সুইচ UI ও আলো/ফ্যান/আপগ্রেড আচরণ অক্ষত।
+- আলাদা হালকা stool/plant/crate `T`-এ ধরা/রাখা, `Y`-এ ১৫° ঘোরানো, `[`/`]`-এ দূরত্ব বদল, `X`-এ বাতিল; touch-এ অনুরূপ বোতাম। চলমান আসবাবের AABB `rects` থেকে সরিয়ে/ফেরত দিয়ে সংঘর্ষ যাচাই হয়। বাড়ির সীমানা ও অবস্থান minimap-এ দেখানো হয়। অবস্থান `sp-23`-তে, পুরোনো `sp-*` key অক্ষত।
+- `say` পুরোনো top-level `const`; তাকে reassign না করে একই subtitle ফাংশনে feedback পাঠানো হয়। `card`, `job`, `update`, `draw`, `shoot`, `start` wrapper আগের আচরণ সংরক্ষণ করে।
+
+### পরীক্ষা সীমা
+
+- সব ২০টি inline script একত্রে Node syntax check, Vite build এবং `git diff --check` দিয়ে পরীক্ষা করা হয়েছে। আসল ফোনে FPS/touch, দরজা-লক AI, collision, আসবাব move/drop, audio এবং দীর্ঘ play/save session হাতে পরীক্ষা বাকি।

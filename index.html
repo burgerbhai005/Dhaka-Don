@@ -1431,4 +1431,61 @@ if(playerCamp&&(campFireT-=dt)<=0){campFireT=.42;const target=zs.filter(o=>!o.bi
   // Use existing say() as the subtitle channel; it is a const binding and intentionally never reassigned.
 })();
 </script>
+<script>
+// বিংশতম IIFE: খালি হাত, নিরাপদ উঠান, অস্ত্র-স্টোরেজ ও নড়ানো যায় এমন ঘরোয়া জিনিস।
+(()=>{
+  const H20={x:HX,z:HZ,box:{x:HX-7,z:HZ+10},yard:{x0:HX-17,x1:HX+17,z0:HZ-17,z1:HZ+29}};
+  const read20=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')}catch(_e){return {}}};
+  const oldHome20=read20('sp-home');let data20=read20('sp-23');
+  const default20={version:1,furniture:[{id:'stool',x:HX+1,z:HZ+10,yaw:0},{id:'plant',x:HX+5,z:HZ+10,yaw:0},{id:'crate',x:HX-1,z:HZ+12,yaw:0}]};
+  data20={...default20,...data20,furniture:Array.isArray(data20.furniture)?data20.furniture:default20.furniture};
+  const save20=()=>{try{localStorage.setItem('sp-23',JSON.stringify(data20))}catch(_e){}};save20();
+  const inYard20=(x,z)=>x>=H20.yard.x0&&x<=H20.yard.x1&&z>=H20.yard.z0&&z<=H20.yard.z1;
+  const rect20=(x,z,w,d)=>[x-w/2,z-d/2,x+w/2,z+d/2],remove20=r=>{const i=rects.indexOf(r);if(i>=0)rects.splice(i,1)};
+  window.HELD=null;window.drawn=null;
+  const handGroup20=new T3.Group();handGroup20.position.set(.28,-.32,-.68);cam.add(handGroup20);const handModel20={};
+  const addHand20=(id,parts)=>{const g=new T3.Group();handGroup20.add(g);for(const a of parts)box(...a.slice(0,7),g,a[7]||BOX);handModel20[id]=g;g.visible=false};
+  addHand20('bat',[['#80542f',.13,.13,.9,0,0,0,CYL],['#b28856',.24,.22,.2,0,0,-.44,BALL]]);
+  addHand20('da',[['#68452b',.1,.1,.48,0,0,.08,CYL],['#aab4b4',.35,.08,.4,0,.06,-.27]]);
+  addHand20('axe',[['#68452b',.1,.1,.66,0,0,.08,CYL],['#aab4b4',.42,.12,.25,0,.12,-.3]]);
+  const setHand20=kind=>{window.HELD=kind||null;window.drawn=kind==='pistol'?GUNS[0]:handModel20[kind]||null;for(const[k,g]of Object.entries(handModel20))g.visible=k===kind;if(kind==='pistol')equip(0);else if(kind)equip(4);else wi=4};
+  const storageTitle20=t=>/বাড়ির স্টোরেজ|আলমারি|স্টোরেজ খোলো/.test(String(t));
+  const cardOld20=card;card=(title,list)=>{
+    if(!Array.isArray(list))return cardOld20(title,list);
+    let items=list.map(([label,fn])=>[label,()=>{const r=fn?.();if(storageTitle20(title)){if(/পিস্তল/.test(label)&&Y.gun)setHand20(window.HELD==='pistol'?null:'pistol');else if(/ব্যাট/.test(label))setHand20('bat');else if(/দা/.test(label))setHand20('da');else if(/কুড়াল/.test(label)){Y.box=1;setHand20('axe')}}return r}]);
+    if(storageTitle20(title)&&Y.gun&&!items.some(x=>/পিস্তল/.test(x[0])))items.push(['🔫 পিস্তল তুলো',()=>setHand20(window.HELD==='pistol'?null:'pistol')]);
+    return cardOld20(title,items)
+  };
+  const shootOld20=shoot;shoot=(...args)=>{if(!window.HELD){say('✋ হাত খালি—স্টোরেজ বক্স থেকে কিছু হাতে নাও।');return}return shootOld20(...args)};
+
+  // Ensure the saved door/window state has matching solid AABBs; existing home toggles still own their UI.
+  const doorRects20={front:rect20(HX,HZ+4.75,1.6,.18),inner:rect20(HX-1.8,HZ-1.6,.18,1.2),bath:rect20(HX-4.35,HZ+1.9,.65,.18),winA:rect20(HX-5.3,HZ-.3,.4,1.3),winB:rect20(HX+5.3,HZ-.3,.4,1.3)};
+  const syncDoors20=()=>{const d=oldHome20.doors||{};for(const k of Object.keys(doorRects20)){const target=doorRects20[k],matches=rects.filter(r=>r.length===4&&r.every((v,i)=>Math.abs(v-target[i])<.22));if(d[k]){if(!matches.length)rects.push(target)}else matches.forEach(remove20)}};syncDoors20();
+  // Keep all zombies out of the yard. Nearby boundary zombies pause while the player is inside.
+  const eject20=z=>{if(!inYard20(z.x,z.z))return;const e=[{d:z.x-H20.yard.x0,x:H20.yard.x0-2.2,z:z.z},{d:H20.yard.x1-z.x,x:H20.yard.x1+2.2,z:z.z},{d:z.z-H20.yard.z0,x:z.x,z:H20.yard.z0-2.2},{d:H20.yard.z1-z.z,x:z.x,z:H20.yard.z1+2.2}].sort((a,b)=>a.d-b.d)[0];z.x=e.x;z.z=e.z;z.g.position.set(z.x,z.y||0,z.z)};
+
+  // Lightweight movable stool/plant/crate; props have AABBs registered in the shared collision list.
+  const movable20=new T3.Group();movable20.name='MovableHomeProps20';sc.add(movable20);const defs20={stool:{w:1.1,d:1.1,c:'#75523a'},plant:{w:.9,d:.9,c:'#528143'},crate:{w:1.25,d:.9,c:'#80603f'}};
+  const props20=data20.furniture.filter(f=>defs20[f.id]).map(f=>{const q=defs20[f.id],g=new T3.Group();g.position.set(f.x,0,f.z);g.rotation.y=f.yaw||0;movable20.add(g);if(f.id==='stool'){box(q.c,1,.15,1,0,.65,0,g);for(const x of[-.4,.4])for(const z of[-.4,.4])box('#513b2c',.12,.65,.12,x,.32,z,g)}else if(f.id==='plant'){box('#a75c3d',.55,.5,.55,0,.25,0,g,CYL);box('#548e3f',.8,.9,.8,0,.85,0,g,BALL)}else{box(q.c,1.2,.85,.85,0,.42,0,g);box('#b18a59',1.24,.08,.9,0,.86,0,g)}const r=rect20(f.x,f.z,q.w,q.d);rects.push(r);return{f,q,g,r}});
+  let moving20=null,dist20=1.8,orig20=null;
+  const finishMove20=cancel=>{if(!moving20)return;const p=moving20;remove20(p.r);if(cancel){p.g.position.set(orig20.x,0,orig20.z);p.g.rotation.y=orig20.yaw}const nr=rect20(p.g.position.x,p.g.position.z,p.q.w,p.q.d),collide=rects.some(a=>nr[0]<a[2]&&nr[2]>a[0]&&nr[1]<a[3]&&nr[3]>a[1]);if(collide&&!cancel)p.g.position.set(orig20.x,0,orig20.z);p.r=rect20(p.g.position.x,p.g.position.z,p.q.w,p.q.d);rects.push(p.r);p.f.x=p.g.position.x;p.f.z=p.g.position.z;p.f.yaw=p.g.rotation.y;moving20=null;window.drawn=null;save20();say(collide&&!cancel?'এখানে জায়গা নেই।':'আসবাব রাখা হয়েছে।')};
+  const pickMove20=()=>{if(moving20)return finishMove20(false);const p=props20.filter(a=>Math.hypot(P.x-a.g.position.x,P.z-a.g.position.z)<3).sort((a,b)=>Math.hypot(P.x-a.g.position.x,P.z-a.g.position.z)-Math.hypot(P.x-b.g.position.x,P.z-b.g.position.z))[0];if(!p){say('কাছাকাছি সরানোর জিনিস নেই।');return}remove20(p.r);moving20=p;orig20={x:p.g.position.x,z:p.g.position.z,yaw:p.g.rotation.y};window.drawn=p.g;say('T রাখো, Y ঘোরাও, [ ] কাছে/দূরে, X বাতিল।')};
+  const rotateMove20=()=>{if(moving20)moving20.g.rotation.y+=Math.PI/12};
+  const moveMove20=n=>{if(!moving20)return;dist20=Math.max(1,Math.min(4,dist20+n*.45));const m=moving20.g;m.position.x=P.x+Math.sin(yaw)*dist20;m.position.z=P.z+Math.cos(yaw)*dist20};
+  const keysMove20=e=>{if(!run||[phone,bagBox,sheet].some(q=>q&&q.style.display!=='none'))return;if(e.code==='KeyT'){e.preventDefault();pickMove20()}if(e.code==='KeyY'){e.preventDefault();rotateMove20()}if(e.code==='BracketLeft'){e.preventDefault();moveMove20(-1)}if(e.code==='BracketRight'){e.preventDefault();moveMove20(1)}if(e.code==='KeyX'){e.preventDefault();finishMove20(true)}};addEventListener('keydown',keysMove20);
+  const touchMove20=document.createElement('div');touchMove20.style.cssText='position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:8;display:none;gap:4px';for(const [t,f]of[['T',pickMove20],['Y',rotateMove20],['[',()=>moveMove20(-1)],[']',()=>moveMove20(1)],['X',()=>finishMove20(true)]]){const b=document.createElement('button');b.textContent=t;b.style.cssText='padding:5px 10px;min-height:38px;background:#60472f';b.onclick=f;touchMove20.appendChild(b)}$('wrap').appendChild(touchMove20);
+  const oldJob20=job;job=()=>{if(moving20)return['T আসবাব রাখো',()=>finishMove20(false)];const p=props20.find(q=>Math.hypot(P.x-q.g.position.x,P.z-q.g.position.z)<2.2);if(p)return['🪑 T দিয়ে আসবাব ধরো',pickMove20];return oldJob20()};
+  const oldUpdate20=update;update=dt=>{
+    const playerSafe20=inYard20(P.x,P.z),held20=[];syncDoors20();
+    for(const z of zs){eject20(z);if(playerSafe20&&z.x>HX-22&&z.x<HX+22&&z.z>HZ-22&&z.z<HZ+34){held20.push([z,z.sp]);z.sp=0}}
+    oldUpdate20(dt);held20.forEach(([z,sp])=>{if(zs.includes(z))z.sp=sp});zs.forEach(eject20);
+    if(moving20){const m=moving20.g;m.position.x=P.x+Math.sin(yaw)*dist20;m.position.z=P.z+Math.cos(yaw)*dist20}
+    touchMove20.style.display=moving20&&matchMedia('(pointer:coarse)').matches?'flex':'none';
+    // Re-read lock state set by the older home switch panel; lock collision is authoritative for AI/player movement.
+    const latest20=read20('sp-home');oldHome20.doors=latest20.doors||oldHome20.doors;syncDoors20();
+  };
+  const oldDraw20=draw;draw=()=>{oldDraw20();if(!window.HELD)$('hud').innerHTML=$('hud').innerHTML.replace(/🔫 .*?(?=<br>|$)/,'✋ হাত খালি');const px=x=>Math.max(2,Math.min(128,65+x*.56)),pz=z=>Math.max(2,Math.min(128,4+(z+80)*.32));mg.strokeStyle='#ffce71';mg.lineWidth=2;mg.strokeRect(px(HX-17),pz(HZ-17),34*.56,46*.32);mg.fillStyle='#f5d18b';mg.fillRect(px(HX)-2,pz(HZ)-2,4,4);};
+  const oldStart20=start;start=()=>{const old=LS('sp-save'),fresh=!old;const r=oldStart20();window.HELD=null;window.drawn=null;wi=4;if(fresh){P.ammo=0;mag=[0,0,0]}if(moving20)finishMove20(true);syncDoors20();return r};
+})();
+</script>
 </body></html>
