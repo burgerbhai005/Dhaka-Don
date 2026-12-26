@@ -33,3 +33,27 @@ Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in a local `.env` file to e
 ```sh
 npm run build
 ```
+
+## Cloudflare Workers with Static Assets (alternative deployment)
+
+The Vite build emits the root app and four named HTML pages into `dist/`. A module Worker handles `/api/admin-config`; all other requests use the Workers Static Assets binding. The existing Vercel `api/admin-config.ts` adapter remains in place for Vercel deployments.
+
+Local Worker development:
+
+```sh
+cp .dev.vars.example .dev.vars
+# Put the Supabase project URL and public anon/publishable key in .dev.vars.
+# Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.local for the browser build.
+npm run dev:worker
+```
+
+Preview Worker and (only after approval) default Worker deployment:
+
+```sh
+npm run deploy:worker:preview
+npm run deploy:worker
+```
+
+`wrangler.jsonc` points Static Assets at `./dist`, routes `/api/*` through the Worker first, and preserves explicit `.html` URLs. Configure `SUPABASE_URL` and `SUPABASE_ANON_KEY` as Worker runtime variables, and `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` as build-time variables in Cloudflare Workers Builds. These are public URL/anon values only; never configure a Supabase secret/service-role key in `VITE_*` variables or this read-only API. For local runtime values, copy `.dev.vars.example` to `.dev.vars`; `.dev.vars` is gitignored.
+
+Update the Supabase Auth Site URL and allowed redirect URLs to include the Cloudflare hostname before testing Dashboard sign-in. The Dashboard still writes through Supabase Auth and database RLS; audio remains in Supabase Storage. Cloudflare does not replace those services.

@@ -7,7 +7,7 @@
 - Set only the Supabase project URL and publishable/anon key as `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Never put a service-role/secret key in Vite variables, HTML, JavaScript, or a public deployment.
 
 ## Deploy/setup checklist
-1. Configure Vercel environment variables for Preview and Production with the project URL and publishable/anon key only. Redeploy after changing variables.
+1. For Vercel, configure Preview and Production with the project URL and publishable/anon key only. For Cloudflare Workers, configure runtime `SUPABASE_URL` / `SUPABASE_ANON_KEY` and build-time `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`; use `.dev.vars` locally. Never expose a service-role/secret key in browser or Vite variables.
 2. Apply `supabase/migrations/20261226000100_game_admin_control_center.sql` to the intended database. The migration creates `game_admin_users`, `game_admin_config`, admin membership checks, RLS rules, and the public-read/admin-write audio bucket.
 3. Create/provision an Auth admin account, then insert its `auth.users.id` into `public.game_admin_users` from a trusted SQL console.
 4. Verify signup is closed or tightly controlled before public launch; confirm Auth Site URL and Redirect URLs include the actual admin host.
