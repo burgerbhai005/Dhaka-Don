@@ -72,6 +72,7 @@ for(let y=6;y<h+2;y+=2.6){box('#8a7d70',4,.18,1.1,x-2.5,y,z+f*5.5,up);box('#3b34
 for(let k=0;k<5;k++)box(pick(['#c8323c','#2f8f4e','#e9b824','#fff']),.8,.9,.05,x-4+k,4.4+h,z+2,up);box('#3b3430',6,.05,.05,x-2,4.9+h,z+2,up);
 bake(up);return{name,x,z,f,h,up}});
 const BUILDING_RECTS=rects.slice(BUILDING_RECT_START);
+const buildingFootprint=(x,z,pad=0)=>B.some(b=>Math.abs(x-b.x)<5.5+pad&&Math.abs(z-b.z)<5+pad);
 // গাছ, খুঁটি, তার
 for(let i=-102;i<=102;i+=13){if(Math.abs(i)<11||Math.abs(Math.abs(i)-63)<8)continue;for(const e of[-8,8]){
 if(i%2){box('#5d4330',.4,3,.4,i+6,1.5,e);for(let k=0;k<4;k++)box(k%2?'#c4452e':'#45752f',1.4,1.1,1.4,i+6+R()*2-1,3.3+R(),e+R()*2-1,sc,BALL)}else{box('#4d4742',.25,7,.25,i+6,3.5,e);wall(i+6,e,.3,.3)}}}
@@ -159,7 +160,7 @@ for(const a of gang){const d=Math.hypot(P.x-a.x,P.z-a.z);let ax=0,az=0;if(d>16){
 a.cool-=dt;if(a.cool<=0){const o=zs.find(o=>Math.hypot(o.x-a.x,o.z-a.z)<12&&(o.y||0)<1.5&&sees(a,o));if(o){a.g.rotation.y=Math.atan2(o.x-a.x,o.z-a.z);tracer(a,o);hit(o,1);a.cool=1}}if(a.k=='mitu')P.hp=Math.min(100,P.hp+dt*1.5)}
 for(const c of civ){const near=zs.some(o=>Math.abs(o.x-c.x)+Math.abs(o.z-c.z)<7),sp=(near?5:1.4)*dt*c.d,ax=c.hor?sp:0,az=c.hor?0:sp,px=c.x,pz=c.z;move(c,ax,az);if(px==c.x&&pz==c.z||R()<dt*.03)c.d*=-1;walk(c,ax,az,dt)}
 drops=drops.filter(d=>{d.m.rotation.y+=dt*2;if(Math.hypot(d.x-P.x,d.z-P.z)>1.5)return true;if(d.k==1){P.hp=Math.min(100,P.hp+40);say('ওষুধ পেলে')}else if(d.k==2){P.food=100;say('খাবার খেলে')}else if(d.k==3){P.water=100;say('পানি খেলে')}else{P.ammo+=40;say('গুলি পেলে +৪০')}sc.remove(d.m);return false});
-spawnT+=dt;if(spawnT>Math.max(.8,3-mi*.4)&&zs.length<M[mi].z){zombie();spawnT=0}
+spawnT+=dt;const __adminZm=window.__dhakaAdminConfig?.get()?.settings?.zombieMult??1;if(__adminZm>0&&spawnT>Math.max(.8,3-mi*.4)/Math.max(.1,__adminZm)&&zs.length<M[mi].z*__adminZm){zombie();spawnT=0}
 const m=M[mi],t=B[m.b];if(Math.hypot(t.x-P.x,t.z-P.z)<3&&kills>=(m.kills||0)&&!boss){const j=m.join;if(j)join(j);P.ammo+=50;mi++;
 if(mi==M.length){mi=0;store(0);end('তুমি জিতেছো','ভ্যাকসিন পৌঁছে গেছে। ঢাকায় আবার ভোর হলো।');return}store(mi);mission();if(j)say(PEOPLE[j][0]+' দলে যোগ দিল! '+M[mi].t)}
 if(P.hp<=0)end('তুমি মারা গেছো','এই মিশন থেকে আবার চেষ্টা করো।')}
@@ -214,8 +215,9 @@ tickM();
 function stopSong(){if(song){song.stop();song=null}}
 function playSong(i){stopSong();song=ac.createBufferSource();song.buffer=songs[i][1];song.loop=true;song.connect(ac.destination);song.start();music=1}
 // দিন-রাত ও আবহাওয়া
-const rainPos=new Float32Array(1800);for(let i=0;i<1800;i++)rainPos[i]=i%3==1?R()*14:R()*40-20;
-const rg=new T3.BufferGeometry();rg.setAttribute('position',new T3.BufferAttribute(rainPos,3));const rain=new T3.Points(rg,new T3.PointsMaterial({color:'#cfe4ff',size:.12}));sc.add(rain);
+const rainPos=new Float32Array(1800);for(let i=0;i<rainPos.length;i+=6){const x=R()*24-12,z=R()*24-12,y=R()*14+1;rainPos[i]=x;rainPos[i+1]=y;rainPos[i+2]=z;rainPos[i+3]=x+.2;rainPos[i+4]=y-.55;rainPos[i+5]=z+.08}
+const rg=new T3.BufferGeometry();rg.setAttribute('position',new T3.BufferAttribute(rainPos,3));const rain=new T3.LineSegments(rg,new T3.LineBasicMaterial({color:'#cfe4ff',transparent:true,opacity:.6}));sc.add(rain);
+const snowPos=new Float32Array(450);for(let i=0;i<snowPos.length;i+=3){snowPos[i]=R()*24-12;snowPos[i+1]=R()*14+1;snowPos[i+2]=R()*24-12}const sgSnow=new T3.BufferGeometry();sgSnow.setAttribute('position',new T3.BufferAttribute(snowPos,3));const snow=new T3.Points(sgSnow,new T3.PointsMaterial({color:'#eaf6ff',size:.2,transparent:true,opacity:.85,sizeAttenuation:true}));sc.add(snow);
 function groan(v){if(!ac)return;const t=ac.currentTime,d=1+R(),o=ac.createOscillator(),l=ac.createOscillator(),lg=ac.createGain(),q=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(70+R()*60,t);o.frequency.linearRampToValueAtTime(45,t+d);l.frequency.value=8+R()*10;lg.gain.value=14;l.connect(lg).connect(o.frequency);q.type='bandpass';q.Q.value=4;q.frequency.setValueAtTime(350,t);q.frequency.linearRampToValueAtTime(800,t+d/2);q.frequency.linearRampToValueAtTime(300,t+d);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(v,t+.2);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(q).connect(g).connect(ac.destination);o.start(t);l.start(t);o.stop(t+d);l.stop(t+d)}
 let drone;
 function env(){hour=(7+time/15)%24;const night=hour>=19||hour<5?1:hour>=17?(hour-17)/2:hour<6?6-hour:0;
@@ -259,9 +261,10 @@ const start0=start;start=()=>{flying.forEach(p=>sc.remove(p.m));flying=[];looted
 const update0=update;update=dt=>{update0(dt);vs.forEach(v=>v.g.visible=Math.hypot(v.x-P.x,v.z-P.z)<80);vT-=dt;gT-=dt;bT-=dt;wT-=dt;airT-=dt;subT-=dt;if(subT<0)sub.textContent='';
 if(ac&&!drone){drone=ac.createGain();const q=ac.createBiquadFilter();q.type='lowpass';q.frequency.value=180;for(const f of[41,43.6]){const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(q);o.start()}q.connect(drone).connect(ac.destination)}if(drone)drone.gain.value=music&&!song&&st==0?.12:0;
 if(ac&&!windG){windG=noise(0,350,.05,1);rainG=noise(0,2500,0,1)}
-if(wT<0){wT=60;sky=pick(['পরিষ্কার','পরিষ্কার','মেঘলা','বৃষ্টি','কুয়াশা'])}
-rain.visible=sky=='বৃষ্টি'&&!B.some(b=>Math.abs(P.x-b.x)<5.3&&Math.abs(P.z-b.z)<4.8);if(rainG){rainG.gain.value=rain.visible?.12:0;windG.gain.value=.04+Math.sin(time/5)*.02}
-if(rain.visible){for(let i=1;i<1800;i+=3){rainPos[i]-=dt*18;if(rainPos[i]<0)rainPos[i]+=14}rg.attributes.position.needsUpdate=true;rain.position.set(P.x,0,P.z)}
+if(wT<0){wT=60;sky=pick(['পরিষ্কার','পরিষ্কার','মেঘলা','বৃষ্টি','কুয়াশা','তুষার'])}
+const sheltered=B.some(b=>Math.abs(P.x-b.x)<5.3&&Math.abs(P.z-b.z)<4.8);rain.visible=(sky=='বৃষ্টি'||sky=='ঝড়')&&!sheltered;snow.visible=sky=='তুষার'&&!sheltered;if(rainG){rainG.gain.value=rain.visible?.12:0;windG.gain.value=.04+Math.sin(time/5)*.02}
+if(rain.visible){const wx=(.7+Math.sin(time*.22)*.65)*dt,wz=(.25+Math.cos(time*.18)*.3)*dt;for(let i=0;i<rainPos.length;i+=6){rainPos[i+1]-=dt*18;rainPos[i+4]-=dt*18;rainPos[i]+=wx;rainPos[i+3]+=wx;rainPos[i+2]+=wz;rainPos[i+5]+=wz;if(rainPos[i+1]<0){const x=R()*24-12,z=R()*24-12,y=14+R()*2;rainPos[i]=x;rainPos[i+1]=y;rainPos[i+2]=z;rainPos[i+3]=x+.2;rainPos[i+4]=y-.55;rainPos[i+5]=z+.08}}rg.attributes.position.needsUpdate=true;rain.position.set(P.x,0,P.z)}
+if(snow.visible){for(let i=0;i<snowPos.length;i+=3){snowPos[i+1]-=dt*1.5;snowPos[i]+=(Math.sin(time+snowPos[i+2])*.35)*dt;if(snowPos[i+1]<0){snowPos[i]=R()*24-12;snowPos[i+1]=14+R()*2;snowPos[i+2]=R()*24-12}}sgSnow.attributes.position.needsUpdate=true;snow.position.set(P.x,0,P.z)}
 const near=zs.reduce((m,o)=>Math.min(m,Math.hypot(o.x-P.x,o.z-P.z)),99);
 if(gT<0&&near<30){gT=.8+R()*2;const v=.25*(1-near/32);groan(v*3);noise(.5,300,v*.5)}
 if(bT<0){bT=2+R()*5;if(hour>5&&hour<18&&sky!='বৃষ্টি'){const f=2200+R()*1500;for(let i=0;i<3;i++)slide(f,f*1.4,.09,'sine',.05,i*.13)}}
@@ -502,7 +505,15 @@ q('#b9c4c5',.72,.16,.6,4.5,1,-3.9,CYL);q('#777',.08,.3,.08,4.5,1.18,-4.15,CYL);
 for(const px of[2.8,3.7]){q('#222',.52,.08,.5,px,1.06,-3.9,CYL);q('#aeb4b2',.42,.22,.42,px,1.2,-3.9,CYL);q('#777',.48,.04,.48,px,1.33,-3.9,CYL)}
 q('#8b5d3b',.65,.75,.65,-1.8,.4,3.8);q('#2f8f4e',.3,.75,.3,-1.8,1.05,3.8,CYL);q('#4f9a3a',.5,.55,.5,-1.8,1.55,3.8,BALL);
 q('#6b4a32',.08,1.4,1.5,4.95,1.55,-2.4);q('#caa94b',.05,1.2,1.3,4.9,1.6,-2.4);q('#d8cbb0',1.2,.9,.05,0,2,-4.72);q('#467b92',1,.7,.035,0,2,-4.68);
-q.solid(3.7,-3.9,2.8,.9)},
+q.solid(3.7,-3.9,2.8,.9);
+// Living zone: low rug, sofa, coffee table, side chair and wall-mounted TV.
+q('#9c7654',3.3,.035,2.6,.2,.09,-.1);q('#6d473c',2.15,.58,.78,.15,.42,.25);q('#87584a',2.15,.62,.18,.15,.96,.58);q('#87584a',.22,.58,.78,-.93,.52,.25);q('#87584a',.22,.58,.78,1.23,.52,.25);q.solid(.15,.25,2.15,.78);
+q.table(.1,-1.15,1.35,.72,'#704a31');q.chair(1.35,-1.05,'#b07846');q.solid(.1,-1.15,1.35,.72);q.solid(1.35,-1.05,.55,.55);q('#171c24',1.1,.66,.08,.4,1.9,-4.42);q('#6c5037',1.25,.1,.15,.4,1.54,-4.38);
+// Bedside lamp and wardrobe refine the bedroom corner without blocking its doorway.
+q('#6b4a32',.72,.62,.68,-2.35,.32,1.15);q('#d6b56b',.28,.34,.28,-2.35,.79,1.15,CYL);q('#fff2c4',.4,.08,.4,-2.35,1.03,1.15);q.solid(-2.35,1.15,.72,.68);q('#6b4a32',1.05,1.85,.62,-4.68,.95,-.55);q('#d1bca0',.04,1.65,.04,-4.12,.95,-.55);q.solid(-4.68,-.55,1.05,.62);
+// Ceiling fan hub/blades and warm ceiling light are tucked above the walkable area.
+q('#5b5144',.18,.12,.18,.5,3.12,.1,CYL);for(const a of[0,1,2,3]){const blade=q('#76664f',.72,.045,.14,.5+Math.cos(a*Math.PI/2)*.42,3.1,.1+Math.sin(a*Math.PI/2)*.42);blade.rotation.y=a*Math.PI/2}q('#ffe7a3',.36,.12,.36,2.1,3.08,-.6,CYL);
+},
 cloth(q){for(const x of[-4.2,3.8]){q('#999',.08,.08,3.4,x,1.8,2);for(const e of[.3,3.7])q('#999',.08,1.8,.08,x,.9,e);for(let k=0;k<8;k++)q(C[k%6],.7,1,.18,x,1.25,.6+k*.4);q.solid(x,2,.7,3.4)}}};
 const EXT=B.map((b,i)=>{const g=new T3.Group(),h=5+(i*7%4)*2.6,y=3.6+h,q=kit(g,b);
 for(const s of[-1,1])q('#4d4742',.2,2.9,.2,s*1.6,1.45,5.25);q('#777d85',3.4,.45,.35,0,2.85,5.3);
@@ -513,7 +524,7 @@ const board=q(pick(C),.9,.9,.1,2.7,.6,6.2);board.rotation.x=-.2;q('#fff',.65,.25
 bake(g);b.up.add(g);const lamp=box(GLOW(i?'#ffd21f':'#35ff8a'),.6,.6,.6,b.x+4,y+1,b.z,b.up);return{g,lamp}});
 const INN=[],INN_RECTS=[],INN_ACTIVE=[];
 function inside(i){if(INN[i])return INN[i];const b=B[i],g=new T3.Group(),n=b.name.normalize(),k=(CAT.find(c=>c[1].test(n))||['cloth'])[0],r0=rects.length;FIT[k](kit(g,b));bake(g);INN_RECTS[i]=rects.splice(r0);sc.add(g);INN_ACTIVE[i]=false;return INN[i]=g}
-inside(0).visible=false;
+inside(0).visible=false;const homeLight=new T3.PointLight('#ffd2a1',.65,16,1.6);homeLight.position.set(B[0].x,2.65,B[0].z);inside(0).add(homeLight);
 const homeB=()=>B.find(b=>Math.abs(P.x-b.x)<5.3&&Math.abs(P.z-b.z)<4.8);
 const draw6=draw;draw=()=>{B.forEach((b,i)=>{const d=Math.hypot(P.x-b.x,P.z-b.z);INN[i].visible=d<22;EXT[i].g.visible=d<70;EXT[i].lamp.visible=i==0||drops.some(q=>Math.abs(q.x-b.x-2)<.1&&q.z==b.z)});draw6()};
 const render6=ren.render.bind(ren);ren.render=(s,c)=>render6(s,c);
@@ -537,10 +548,11 @@ let ly=null;addEventListener('pointermove',e=>{if(look?.id!=e.pointerId)return;i
 // লুট
 const IT=[['🍛 খাবার','#e9a524',()=>P.food=Math.min(100,P.food+40)],['💧 পানি','#2e8fd0',()=>P.water=Math.min(100,P.water+50)],['💊 ওষুধ','#e02f45',()=>P.hp=Math.min(100,P.hp+40)],['🔫 গুলির বাক্স','#6b7a2a',()=>P.ammo+=30],['🍾 মোলোটভ','#2f8f4e',()=>mol++],['⛽ তেলের ক্যান','#c8323c',()=>{if(!car){say('গাড়িতে বসে ব্যবহার করো');return false}car.fuel=100}],['🔧 গাড়ির পার্টস','#999999',()=>{if(!car){say('গাড়িতে বসে ব্যবহার করো');return false}car.hp=100}]];
 let bag=IT.map(()=>0),taken=[],loot=[];const CAP=30,count=()=>bag.reduce((a,b)=>a+b,0);
-function put(x,y,z){const i=loot.length,k=(i*5+(i/7|0))%IT.length,m=box(GLOW(IT[k][1]),.35,k==1||k==4?.55:.28,.35,x,y+.25,z);loot.push({x,y,z,k,m})}
+const lootGeo=[BOX,CYL,CYL,BOX,CYL,CYL,BOX];
+function put(x,y,z){const i=loot.length,k=(i*5+(i/7|0))%IT.length,geo=lootGeo[k]||BOX,w=k===3||k===6?.38:.3,h=k===1||k===4||k===5?.5:.3;let px=x,pz=z;if(blocked(px,pz,.42)){let found=false;for(let r=.55;r<=2.2&&!found;r+=.35)for(let a=0;a<12&&!found;a++){const ang=a*Math.PI/6,tx=x+Math.cos(ang)*r,tz=z+Math.sin(ang)*r;if(!blocked(tx,tz,.42)){px=tx;pz=tz;found=true}}}const m=box(GLOW(IT[k][1]),w,h,w,px,y+h/2+.08,pz,sc,geo);m.userData.lootType=k;loot.push({x:px,y,z:pz,k,m})}
 B.forEach(b=>{put(b.x+1.6,0,b.z+b.f*1.5);put(b.x-1.6,0,b.z+b.f*2.8);put(b.x+2,0,b.z-b.f*3)});
 towers.forEach(t=>t.fl.forEach((_,k)=>{put(t.x-5,k*H,t.z-3);put(t.x,k*H,t.z+3)}));
-const near=()=>loot.findIndex((q,i)=>!taken.includes(i)&&Math.abs(q.y-P.y)<1&&Math.hypot(q.x-P.x,q.z-P.z)<1.7);
+const near=()=>loot.findIndex((q,i)=>!q.adminDisabled&&!taken.includes(i)&&Math.abs(q.y-P.y)<1&&Math.hypot(q.x-P.x,q.z-P.z)<1.7);
 function take(){const i=near();if(i<0)return;if(count()>=CAP)return say('ব্যাগ ভরে গেছে');const q=loot[i];bag[q.k]++;taken.push(i);q.m.visible=false;say(IT[q.k][0]+' ব্যাগে রাখলে');slide(600,900,.1,'sine',.15);save()}
 function openBag(){if(!run)return;phone.style.display='block';document.exitPointerLock?.();screen(`🎒 ব্যাগ ${count()}/${CAP}`,IT.map(([n,,use],k)=>[n+' ×'+bag[k],()=>{if(bag[k]&&use()!==false){bag[k]--;save();openBag()}}]))}
 const tb=btn5('✋ নাও','left:50%;bottom:185px;transform:translateX(-50%);display:none',take);
@@ -548,7 +560,7 @@ btn5('🎒','right:108px;bottom:268px;width:52px;height:52px;padding:0',openBag)
 addEventListener('keydown',e=>{if(e.code=='KeyB')openBag()});
 const save7=save;save=()=>{if(!run||P.hp<=0)return;save7();LS('sp-loot',{bag,taken})};
 const start7=start;start=()=>{const s=LS('sp-save')&&LS('sp-loot');start7();bag=s?s.bag:IT.map(()=>0);taken=s?s.taken:[];shade=undefined};
-const draw7=draw;draw=()=>{loot.forEach((q,i)=>{q.m.visible=!taken.includes(i)&&Math.abs(q.y-P.y)<2&&Math.hypot(q.x-P.x,q.z-P.z)<22;q.m.rotation.y+=.03});tb.style.display=!car&&near()>=0?'block':'none';draw7();$('hud').innerHTML+=` · 🎒 ${count()}/${CAP}`};
+const draw7=draw;draw=()=>{loot.forEach((q,i)=>{q.m.visible=!q.adminDisabled&&!taken.includes(i)&&Math.abs(q.y-P.y)<2&&Math.hypot(q.x-P.x,q.z-P.z)<22;q.m.rotation.y+=.03});tb.style.display=!car&&near()>=0?'block':'none';draw7();$('hud').innerHTML+=` · 🎒 ${count()}/${CAP}`};
 </script>
 <script>
 // রাস্তার বাতি, তারা, জানালার আলো, দেয়ালের টেক্সচার
@@ -623,16 +635,16 @@ for(const[x,z]of ATM){box('#1f8a70',1.8,2.8,1.2,x,1.4,z,W9);for(const s of[-1,1]
 bake(W9);sc.add(W9);
 // গাছ ও জঙ্গল
 let seed=20261225;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
-const TR=[];const clear=(x,z)=>Math.abs(z)<10||(Math.abs(x-HX)<19&&z>HZ-9&&z<HZ+29)||blocked(x,z,2.5)||[[-145,40],[-245,45]].some(p=>Math.abs(x-p[0])<20&&Math.abs(z-p[1])<14);
+const TR=[];const clear=(x,z)=>buildingFootprint(x,z,2)||Math.abs(z)<10||(Math.abs(x-HX)<19&&z>HZ-9&&z<HZ+29)||blocked(x,z,2.5)||[[-145,40],[-245,45]].some(p=>Math.abs(x-p[0])<20&&Math.abs(z-p[1])<14);
 for(let i=0;i<3000&&TR.length<520;i++){const x=-286+rnd()*172,z=-78+rnd()*154;if(!clear(x,z))TR.push({x,z,hp:3,s:.8+rnd()*.7})}
 for(const[px,pz]of[[-145,40],[-245,45]])for(let i=0;i<14;i++)TR.push({x:px-22+i%7*7.3,z:pz+(i<7?-15:15),hp:3,s:.8});
-for(let i=0;i<900&&TR.length<700;i++){const x=rnd()*216-108,z=rnd()*372-76;if(Math.abs(x)>9&&!blocked(x,z,3)&&![90,122,158,195,242,285].some(v=>Math.abs(z-v)<9)&&!HR.some(r=>Math.abs(z-r[0])<r[1]))TR.push({x,z,hp:3,s:.7+rnd()*.4})}
+for(let i=0;i<900&&TR.length<700;i++){const x=rnd()*216-108,z=rnd()*372-76;if(Math.abs(x)>9&&!blocked(x,z,3)&&!buildingFootprint(x,z,2)&&![90,122,158,195,242,285].some(v=>Math.abs(z-v)<9)&&!HR.some(r=>Math.abs(z-r[0])<r[1]))TR.push({x,z,hp:3,s:.7+rnd()*.4})}
 const open9=(x,z)=>!(x>112&&Math.abs(z)<22||Math.abs(x+200)<20&&z>84||Math.abs(z)<11||blocked(x,z,2.5)||Math.hypot(x-225,z-75)<30||Math.abs(x-160)<26&&Math.abs(z-60)<20||Math.abs(x-230)<26&&Math.abs(z-215)<20||Math.abs(x-150)<28&&Math.abs(z-160)<32||Math.abs(x-190)<8||Math.abs(x+200)<9&&z>60);
 for(let i=0,n=0;i<6000&&n<900;i++){const x=118+rnd()*168,z=-76+rnd()*372;if(open9(x,z)){TR.push({x,z,hp:3,s:.8+rnd()*.8});n++}}
 for(let i=0,n=0;i<3000&&n<450;i++){const x=-286+rnd()*170,z=84+rnd()*210;if(open9(x,z)){TR.push({x,z,hp:3,s:.8+rnd()*.8});n++}}
 const TM=[['#5d4330',CYL,.55,3,1.5],['#2f6b2a',BALL,2,1.6,3.8],['#4f8a34',BALL,1.3,1.3,5]].map(a=>{const m=new T3.InstancedMesh(a[1],mat(a[0]),TR.length);m.frustumCulled=false;sc.add(m);return[m,...a.slice(2)]}),O=new T3.Object3D();
 let treeDirty=1,treeX=1e9,treeZ=1e9;const setT=()=>{treeDirty=1};
-function trees(){if(!treeDirty&&Math.hypot(P.x-treeX,P.z-treeZ)<12)return;treeDirty=0;treeX=P.x;treeZ=P.z;let n=0;for(const t of TR){if(t.hp<=0||Math.hypot(t.x-P.x,t.z-P.z)>140)continue;for(const[m,w,h,y]of TM){O.position.set(t.x,y*t.s,t.z);O.scale.set(w*t.s,h*t.s,w*t.s);O.updateMatrix();m.setMatrixAt(n,O.matrix)}n++}for(const[m]of TM){m.count=n;m.instanceMatrix.needsUpdate=true}}
+function trees(){if(!treeDirty&&Math.hypot(P.x-treeX,P.z-treeZ)<12)return;treeDirty=0;treeX=P.x;treeZ=P.z;let n=0;for(const t of TR){if(t.hp<=0||buildingFootprint(t.x,t.z,1.5)||Math.hypot(t.x-P.x,t.z-P.z)>140)continue;for(const[m,w,h,y]of TM){O.position.set(t.x,y*t.s,t.z);O.scale.set(w*t.s,h*t.s,w*t.s);O.updateMatrix();m.setMatrixAt(n,O.matrix)}n++}for(const[m]of TM){m.count=n;m.instanceMatrix.needsUpdate=true}}
 // টাকা, কাঠ, বানানো জিনিস
 let cash=0,wood=0,carry=0,cargo=0,made={},bills=[],smoke=[],yr=[],lastHp=100,autoSt=1,manual=0;
 const logs=(g,n,x,y,z,len)=>{const a=[];for(let i=0;i<n;i++){const m=box('#8a5a30',.3,len,.3,x+(i%4)*.34,y+(i/4|0)*.3,z,g,CYL);m.rotation.x=1.57;a.push(m)}return a};
@@ -966,7 +978,7 @@ const grass=[inst(blade,'#4f8a2e',3000),inst(blade,'#86a83c',3000),inst(blade,'#
 let gx=1e9,gz=1e9;
 const green=(x,z)=>!(x>-386&&x<-304&&z>19&&z<101)&&(x<-105||x>112||z<-80)&&!HR.some(r=>Math.abs(z-r[0])<r[1]/2+1)&&!(Math.abs(x-MX)<25&&z>-55&&z<-13)&&!(Math.abs(x-HX)<11&&z>HZ-15&&z<HZ+28)&&!wet(x,z)&&z<300&&!blocked(x,z,.3);
 function sow(){grass.forEach(m=>m.count=0);const S=.85,N=34,cx=Math.round(P.x/S),cz=Math.round(P.z/S);
-for(let i=cx-N;i<=cx+N;i++)for(let j=cz-N;j<=cz+N;j++){const r=rnd13(i,j),x=(i+rnd13(j,i))*S,z=(j+r)*S,m=grass[(r*97|0)%3];if(Math.hypot(x-P.x,z-P.z)<29&&m.count<3000&&green(x,z))put13(m,x,0,z,1,.6+r*.8,r*6.3)}
+for(let i=cx-N;i<=cx+N;i++)for(let j=cz-N;j<=cz+N;j++){const r=rnd13(i,j),x=(i+rnd13(j,i))*S,z=(j+r)*S,m=grass[(r*97|0)%3];if(Math.hypot(x-P.x,z-P.z)<29&&m.count<3000&&green(x,z)&&!buildingFootprint(x,z,.35))put13(m,x,0,z,1,.6+r*.8,r*6.3)}
 grass.forEach(m=>m.instanceMatrix.needsUpdate=true)}
 // দক্ষিণে নদী-নালা
 const RIV=[[-110,22],[-175,9],[-235,34]],CAN=[-260,-60,150,300];
@@ -1505,7 +1517,7 @@ if(sky=='ঝড়'){rain.visible=!inT()&&!B.some(b=>Math.abs(P.x-b.x)<5.3&&Math
 flash-=dt;
 if(car&&car.fuel<99&&PUMP.some(x=>Math.hypot(P.x-x,P.z-772)<16)){car.fuel=100;say('⛽ তেল ভরা হলো')}
 if((zt-=dt)>0)return;zt=.3;for(const c of cull)c.g.visible=Math.hypot(c.x-P.x,c.z-P.z)<150;root.visible=P.z>150;
-const want=zone();if(want&&zs.filter(o=>Math.hypot(o.x-P.x,o.z-P.z)<60).length<want)zombie()};
+const want=zone(),adminZm=window.__dhakaAdminConfig?.get()?.settings?.zombieMult??1;if(want&&adminZm>0&&zs.filter(o=>Math.hypot(o.x-P.x,o.z-P.z)<60).length<want*adminZm)zombie()};
 const rr=ren.render.bind(ren);ren.render=(a,c)=>{if(sky=='ঝড়'&&flash>0)sc.background.set('#e8eefc');sc.fog.color.copy(sc.background);rr(a,c)};
 })();
 </script>
@@ -1597,7 +1609,7 @@ window.addEventListener('error',e=>{const s=document.getElementById('story');if(
       if(deficit){P.stam=Math.max(0,P.stam-dt*(1.8+deficit));if(cold>82)P.hp=Math.max(1,P.hp-dt*.16)}
       exposureClock+=dt;saveClock+=dt;
       if(saveClock>20){saveClock=0;try{save()}catch(_e){}}
-      if(exposureClock>1){exposureClock=0;const h=document.getElementById('h20');if(h){const old=h.querySelector('.survival');if(old)old.remove();const b=document.createElement('div');b.className='survival';b.textContent=`🌧 ভেজা ${Math.ceil(wet)}% · 🥶 ঠান্ডা ${Math.ceil(cold)}% · H: ${healCooldown>0?Math.ceil(healCooldown)+'s কুলডাউন':'ওষুধ'}`;b.style.cssText='padding:3px 5px;color:#cdeaff;border-top:1px solid #ffffff2b';h.appendChild(b)}}
+      if(exposureClock>1){exposureClock=0;const h=document.getElementById('h20');if(h){const old=h.querySelector('.survival');if(old)old.remove();const b=document.createElement('div');b.className='survival';b.textContent=`🌧 ভেজা ${Math.ceil(wet)}% · 🥶 ঠান্ডা ${Math.ceil(cold)}% · J: ${healCooldown>0?Math.ceil(healCooldown)+'s কুলডাউন':'ওষুধ'}`;b.style.cssText='padding:3px 5px;color:#cdeaff;border-top:1px solid #ffffff2b';h.appendChild(b)}}
       const hourNow=(7+time/15)%24,target=hourNow>18||hourNow<5?1:hourNow<7?(7-hourNow)/2:hourNow<17?0:(hourNow-17)/2;
       nightBlend+=(target-nightBlend)*Math.min(1,dt*.24);
       if(typeof sun!=='undefined')sun.intensity=.55*(1-nightBlend);
@@ -1605,7 +1617,7 @@ window.addEventListener('error',e=>{const s=document.getElementById('story');if(
   };
   const moveLife=move;
   move=(o,dx,dz,r)=>{if(o===P&&!car){const factor=limit(1-(P.food<25?.1:0)-(P.water<25?.12:0)-(cold>55?.12:0),.62,1);return moveLife(o,dx*factor,dz*factor,r)}return moveLife(o,dx,dz,r)};
-  addEventListener('keydown',e=>{if(e.code!=='KeyH'||e.repeat||!run||car)return;if(healCooldown>0)return say('চিকিৎসা কুলডাউন: '+Math.ceil(healCooldown)+' সেকেন্ড');let used=false;try{if(Array.isArray(bag)&&bag[2]>0){bag[2]--;P.hp=Math.min(100,P.hp+38);wet=Math.max(0,wet-8);cold=Math.max(0,cold-12);healCooldown=12;used=true;save();say('💊 ব্যান্ডেজ/ওষুধ: +HP · ১২ সেকেন্ড কুলডাউন')}}catch(_e){}if(!used)say('ব্যাগে ওষুধ নেই—ফার্মেসি বা লুট খুঁজে দেখো')});
+  addEventListener('keydown',e=>{if(e.code!=='KeyJ'||e.repeat||!run||car)return;const medCd=Math.max(0,Math.min(120,Number(window.__dhakaAdminConfig?.get()?.settings?.medCd??12)||0));if(healCooldown>0)return say('চিকিৎসা কুলডাউন: '+Math.ceil(healCooldown)+' সেকেন্ড');let used=false;try{if(Array.isArray(bag)&&bag[2]>0){bag[2]--;P.hp=Math.min(100,P.hp+38);wet=Math.max(0,wet-8);cold=Math.max(0,cold-12);healCooldown=medCd;used=true;save();say('💊 ব্যান্ডেজ/ওষুধ: +HP · '+medCd+' সেকেন্ড কুলডাউন')}}catch(_e){}if(!used)say('ব্যাগে ওষুধ নেই—ফার্মেসি বা লুট খুঁজে দেখো')});
   const drawLife=draw;
   draw=()=>{drawLife();if(!run)return;try{
     const full=!!mapFull,coord=(x,z)=>full?{x:4+(x+400)/1650*122,y:4+(1025-z)/1325*122}:{x:65+(x-P.x)*.55,y:65+(P.z-z)*.55};
@@ -1649,7 +1661,7 @@ window.addEventListener('error',e=>{const s=document.getElementById('story');if(
   const mapCheck=()=>markers.map(([name,x,z])=>{const p=mapFull?{x:4+(x+400)/1650*122,y:4+(1025-z)/1325*122}:{x:65+(x-P.x)*.55,y:65+(P.z-z)*.55};return{name,x,z,density:window.__dhakaZone(x,z).density,inside:p.x>=0&&p.x<=130&&p.y>=0&&p.y<=130,pixelX:+p.x.toFixed(1),pixelY:+p.y.toFixed(1)}});
   window.__dhakaDebug=Object.freeze({
     check:()=>({saveValid:clean(),ids:['menu','story','go','reset','poster','c','map','h20'].map(id=>[id,!!document.getElementById(id)]),emptyHand:wi===4&&HELD===null&&!window.drawn,yardBounds:'HX±17, HZ-17..+29',yardZombieFree:zs.every(o=>o.big||!(Math.abs(o.x-HX)<17&&o.z>HZ-17&&o.z<HZ+29)),map:mapCheck(),fps:{pixelRatio:ren.getPixelRatio(),dpr:devicePixelRatio}}),
-    weather:s=>{if(!['পরিষ্কার','বৃষ্টি','ঝড়','কুয়াশা','মেঘলা'].includes(s))return false;sky=s;if(typeof rain!=='undefined')rain.visible=s==='বৃষ্টি'||s==='ঝড়';return{sky,...(state()||{})}},
+    weather:s=>{if(!['পরিষ্কার','বৃষ্টি','ঝড়','কুয়াশা','মেঘলা','তুষার'].includes(s))return false;sky=s;if(typeof rain!=='undefined')rain.visible=s==='বৃষ্টি'||s==='ঝড়';if(typeof snow!=='undefined')snow.visible=s==='তুষার';return{sky,...(state()||{})}},
     heal:()=>{P.hp=Math.min(100,P.hp+38);const q=state();q?.set(Math.max(0,q.wet-8),Math.max(0,q.cold-10),12);save();return{hp:P.hp,...(state()||{})}},
     saveReload:()=>{save();const before=read('sp-save');start();return{saved:!!before,mi,position:[P.x,P.z],...(state()||{})}},
     minimap:mapCheck
@@ -1773,7 +1785,7 @@ window.addEventListener('error',e=>{const s=document.getElementById('story');if(
   return null;
  };
  const updateHint=()=>{if(hiddenUI()){hint.style.display='none';cached=null;return}const now=performance.now();if(now-scanAt>180){scanAt=now;cached=select()}if(!cached){hint.style.display='none';return}const mobile=touchMode();keyEl.textContent=mobile?'':cached.key;keyEl.style.display=mobile?'none':'inline-grid';labelEl.textContent=mobile?cached.touch:cached.desktop;hint.style.display='inline-flex'};
- const oldDraw=draw;draw=()=>{oldDraw();updateHint()};
+ const oldDraw=draw;draw=()=>{oldDraw();if(window.__dhakaAdminConfig?.get()?.settings?.hintMode==='off'){hint.style.display='none';return}updateHint()};
  })();
 </script>
 <style>
@@ -1846,21 +1858,26 @@ window.addEventListener('error',e=>{const s=document.getElementById('story');if(
 #bgm-panel .bgm-switch{font-size:11px;padding:5px 9px}#bgm-panel .bgm-note{font-size:10px;opacity:.7;margin-top:8px}
 </style>
 <script>
+// Safe browser-only config reader. Blank or malformed JSON silently falls back to defaults.
+window.__dhakaAdminConfig=(()=>{const KEY='dhaka_game_admin_v1';let fallback='';const defaults={missions:[],settings:{zombieMult:1,lootMult:1,medCd:12,hintMode:'context'}};const clamp=(v,a,b,d)=>Number.isFinite(+v)?Math.max(a,Math.min(b,+v)):d;const clean=v=>{if(!v||typeof v!=='object'||Array.isArray(v))return defaults;const settings=v.settings&&typeof v.settings==='object'?v.settings:{};return{missions:Array.isArray(v.missions)?v.missions.filter(x=>x&&typeof x==='object').slice(0,30).map((x,i)=>({id:String(x.id||'m'+(i+1)).slice(0,64),title:String(x.title||'').slice(0,100),music:String(x.music||'').slice(0,500)})):[],settings:{zombieMult:clamp(settings.zombieMult,0,4,1),lootMult:clamp(settings.lootMult,0,5,1),medCd:clamp(settings.medCd,0,120,12),hintMode:settings.hintMode==='off'?'off':'context'}}};const get=()=>{try{const raw=localStorage.getItem(KEY);if(raw&&raw.trim())return clean(JSON.parse(raw))}catch(_){}try{if(!fallback.trim())fallback=sessionStorage.getItem('dhaka_game_admin_fallback')||'';if(fallback.trim())return clean(JSON.parse(fallback))}catch(_){}return defaults};return Object.freeze({get,setFallbackJSON:text=>{fallback=String(text||'')},clearFallback:()=>{fallback=''}})})();
 // Offline-first, playlist-style Bangla radio. Existing procedural ST tracks and local files are reused.
 (()=>{
  let enabled=set5.bgmEnabled!==false,volume=Number.isFinite(+set5.bgmVolume)?Math.max(0,Math.min(1,+set5.bgmVolume)):.32;
- let selected=typeof set5.bgmTrack==='string'?set5.bgmTrack:'auto',musicBus=null,renderingTrack=false,lastGlobalMusic=music,lastBusGain=-1;
+ let selected=typeof set5.bgmTrack==='string'?set5.bgmTrack:'auto',userTrack=selected,musicBus=null,renderingTrack=false,lastGlobalMusic=music,lastBusGain=-1,missionLock=false,remoteAudio=null;
  let duckDialogue=set5.bgmDuck!==false,duckUntil=0,lastDuck=-1,optionSongCount=-1;
- const persist=()=>{set5.bgmEnabled=enabled;set5.bgmVolume=volume;set5.bgmTrack=selected;set5.bgmDuck=duckDialogue;LS('sp-set',set5)};
+ const persist=()=>{set5.bgmEnabled=enabled;set5.bgmVolume=volume;set5.bgmTrack=userTrack;set5.bgmDuck=duckDialogue;LS('sp-set',set5)};
+ const stopRemote=()=>{if(remoteAudio){try{remoteAudio.pause();remoteAudio.onerror=null;remoteAudio.onended=null;remoteAudio.removeAttribute('src');remoteAudio.load()}catch(_e){}remoteAudio=null}};
+ const remoteFail=a=>{if(a!==remoteAudio)return;stopRemote();missionLock=false;selected=userTrack;resumeSelected();applyBus();refreshUI()};
+ const playRemote=url=>{stopRemote();try{if(!enabled||!music)return;const u=new URL(url,location.href);if(!/^https?:$/.test(u.protocol))return;const a=new Audio();a.preload='none';a.loop=true;a.volume=Math.max(0,Math.min(1,volume*duckFactor()));a.onerror=()=>remoteFail(a);a.src=u.href;remoteAudio=a;const p=a.play();p?.catch?.(()=>remoteFail(a))}catch(_e){if(remoteAudio)remoteFail(remoteAudio)}};
  const panel=document.createElement('div');panel.id='bgm-panel';panel.innerHTML='<div class="bgm-head"><div class="bgm-cover">ঢা</div><div class="bgm-title"><strong class="bgm-now">বাংলার সুর</strong><small>অরিজিনাল ইন-বিল্ট · অফলাইন প্লেলিস্ট</small></div><div class="bgm-bars"><i></i><i></i><i></i><i></i></div></div><div class="bgm-controls"><button class="bgm-prev" aria-label="আগের গান">⏮</button><button class="bgm-play" aria-label="চালু বা বিরতি">▶</button><button class="bgm-next" aria-label="পরের গান">⏭</button></div><select class="bgm-select" aria-label="বাংলা মুড/গান বেছে নিন"></select><div class="bgm-row"><span>ভলিউম <b class="bgm-vol">32%</b></span><button class="bgm-mute">🔊 চালু</button></div><input class="bgm-range" type="range" min="0" max="100" step="1" aria-label="মিউজিক ভলিউম"><div class="bgm-row"><span>কথা/ডায়ালগে মিউজিক কমাও</span><button class="bgm-duck bgm-switch" type="button"></button></div><div class="bgm-note">মিশন/এলাকা পাল্টালেও প্লে চলবে। লোকাল গান না থাকলে নীরব fallback—কোনো নেটওয়ার্ক দরকার নেই।</div>';
  wrap.appendChild(panel);const toggle=el('','♫','button');toggle.id='bgm-panel-toggle';toggle.title='রেডিও / মিউজিক প্যানেল';
  const select=panel.querySelector('.bgm-select'),range=panel.querySelector('.bgm-range'),volText=panel.querySelector('.bgm-vol'),mute=panel.querySelector('.bgm-mute'),playButton=panel.querySelector('.bgm-play'),duckButton=panel.querySelector('.bgm-duck'),now=panel.querySelector('.bgm-now');
  const duckFactor=()=>duckDialogue&&performance.now()<duckUntil?.24:1;
- const applyBus=()=>{if(!ac)return null;try{if(!musicBus||musicBus.context!==ac){musicBus=ac.createGain();musicBus.connect(ac.destination);lastBusGain=-1}const target=enabled&&music?volume*duckFactor():0;if(Math.abs(target-lastBusGain)>.005){musicBus.gain.setTargetAtTime(target,ac.currentTime,.07);lastBusGain=target}return musicBus}catch(_e){return null}};
+ const applyBus=()=>{if(remoteAudio){try{remoteAudio.volume=enabled&&music?volume*duckFactor():0}catch(_){}return null}if(!ac)return null;try{if(!musicBus||musicBus.context!==ac){musicBus=ac.createGain();musicBus.connect(ac.destination);lastBusGain=-1}const target=enabled&&music?volume*duckFactor():0;if(Math.abs(target-lastBusGain)>.005){musicBus.gain.setTargetAtTime(target,ac.currentTime,.07);lastBusGain=target}return musicBus}catch(_e){return null}};
  const saveUI=()=>{persist();refreshUI()};
  const buildPlaylist=()=>{const wanted=selected;select.replaceChildren();const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;select.appendChild(o)};add('auto','🎚 অটো মুড · পরিবেশের সঙ্গে চলবে');ST.forEach((x,i)=>add('st:'+i,'🇧🇩 '+x[0]+' · ইন-বিল্ট'));(songs||[]).forEach((x,i)=>add('file:'+i,'🎵 '+String(x[0]||'লোকাল গান').slice(0,30)));if([...select.options].some(o=>o.value===wanted))select.value=wanted;else{selected='auto';select.value='auto'}optionSongCount=(songs||[]).length};
  const resumeSelected=()=>{if(!enabled)return;music=1;if(selected==='auto'){try{stopSong()}catch(_e){}manual=0;autoSt=st;return}if(selected.startsWith('st:')){try{stopSong()}catch(_e){}st=Math.max(0,Math.min(ST.length-1,+selected.slice(3)||0));beatN=0;manual=1;autoSt=st;return}if(selected.startsWith('file:')){const i=+selected.slice(5);if(songs?.[i])safePlay(i);else{selected='auto';manual=0;autoSt=st;persist()}}};
- const setEnabled=on=>{enabled=!!on;music=enabled?1:0;if(enabled)resumeSelected();else try{stopSong()}catch(_e){}applyBus();saveUI()};
+ const setEnabled=on=>{enabled=!!on;music=enabled?1:0;if(enabled){if(remoteAudio)remoteAudio.play()?.catch?.(()=>remoteFail(remoteAudio));else if(!missionLock)resumeSelected()}else{stopRemote();try{stopSong()}catch(_e){}}applyBus();saveUI()};
  const safePlay=i=>{try{if(!enabled||!ac||!songs?.[i])return;const b=applyBus();if(!b)return;const dest=ac.destination;Object.defineProperty(ac,'destination',{value:b,configurable:true});try{playSong(i)}finally{Object.defineProperty(ac,'destination',{value:dest,configurable:true})}}catch(_e){try{stopSong()}catch(_x){}selected='auto';manual=0;persist()}};
  const previousPlay=playSong;playSong=i=>{if(!enabled)return;try{if(!ac||!songs?.[i])return;const b=applyBus();if(!b)return;const dest=ac.destination;Object.defineProperty(ac,'destination',{value:b,configurable:true});try{previousPlay(i)}finally{Object.defineProperty(ac,'destination',{value:dest,configurable:true})}}catch(_e){try{stopSong()}catch(_x){}music=enabled?1:0}};
  const previousSlide=slide;slide=(a,b,d,t,v,when=0)=>previousSlide(a,b,d,t,renderingTrack?v*volume*duckFactor():v,when);
@@ -1877,8 +1894,16 @@ window.addEventListener('error',e=>{const s=document.getElementById('story');if(
  select.onchange=()=>choose(select.value);duckButton.onclick=()=>{duckDialogue=!duckDialogue;persist();applyBus();refreshUI()};
  toggle.onclick=e=>{e.stopPropagation();panel.style.display=panel.style.display==='block'?'none':'block';buildPlaylist();refreshUI()};panel.onpointerdown=e=>e.stopPropagation();$('mus').onclick=e=>{e?.stopPropagation?.();setEnabled(!(enabled&&music))};
  addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat)setTimeout(()=>{enabled=music!==0;if(!enabled)try{stopSong()}catch(_e){}applyBus();persist();refreshUI()},0)});
- const previousUpdate=update;update=dt=>{previousUpdate(dt);if(music!==lastGlobalMusic){lastGlobalMusic=music;enabled=music!==0;if(!enabled)try{stopSong()}catch(_e){}applyBus();persist();refreshUI()}const duck=duckFactor();if(duck!==lastDuck){lastDuck=duck;applyBus()}if(musicBus)applyBus()};
- const previousStart=start;start=()=>{previousStart();buildPlaylist();if(selected.startsWith('file:')&&!songs[+selected.slice(5)])selected='auto';if(!enabled){music=0;try{stopSong()}catch(_e){}}else resumeSelected();applyBus();persist();refreshUI()};
+ const previousUpdate=update;update=dt=>{previousUpdate(dt);if(remoteAudio)try{remoteAudio.volume=enabled&&music?volume*duckFactor():0}catch(_){}if(music!==lastGlobalMusic){lastGlobalMusic=music;enabled=music!==0;if(!enabled)try{stopSong()}catch(_e){}applyBus();persist();refreshUI()}const duck=duckFactor();if(duck!==lastDuck){lastDuck=duck;applyBus()}if(musicBus)applyBus()};
+ // Mission ordinals remain in sp-mi; reordering maps stable m1..m6 identities onto the campaign.
+ const adminCfg=window.__dhakaAdminConfig.get(),baseM=M.slice(),baseStory=STORY.slice();
+ const requested=adminCfg.missions.length?adminCfg.missions:baseM.map((_,i)=>({id:'m'+(i+1)}));
+ const order=requested.map(x=>Math.max(0,Math.min(5,(parseInt(String(x.id).replace(/^m/i,''),10)||1)-1))).filter((x,i,a)=>a.indexOf(x)===i);for(let i=0;i<6;i++)if(!order.includes(i))order.push(i);
+ order.forEach((src,i)=>{M[i]=baseM[src];STORY[i]=baseStory[src];const meta=adminCfg.missions.find(x=>x.id.toLowerCase()==='m'+(src+1));if(meta?.title)M[i].t=meta.title});
+ const playMissionMusic=()=>{const idx=Math.max(0,Math.min(9,mi)),audioIndex=Math.max(0,Math.min(9,mi));let audioCfg=null;try{const raw=localStorage.getItem('dhaka_mission_audio_v1');if(raw&&raw.trim()){const parsed=JSON.parse(raw),list=Array.isArray(parsed)?parsed:parsed.missions;audioCfg=Array.isArray(list)?list[audioIndex]:null}}catch(_){}if(audioCfg&&typeof audioCfg==='object'){const src=typeof audioCfg.data==='string'&&/^data:audio\//i.test(audioCfg.data)?audioCfg.data:typeof audioCfg.url==='string'&&/^https:\/\//i.test(audioCfg.url)?audioCfg.url:'';if(src){missionLock=true;stopRemote();try{const a=new Audio();a.preload='none';a.loop=true;a.volume=enabled&&music?volume*duckFactor():0;a.onerror=()=>{if(remoteAudio===a)remoteFail(a)};a.src=src;remoteAudio=a;const p=a.play();p?.catch?.(()=>remoteFail(a));refreshUI();return}catch(_){stopRemote();missionLock=false}}}const idx6=Math.max(0,Math.min(5,mi)),src=order[idx6],meta=adminCfg.missions.find(x=>x.id.toLowerCase()==='m'+(src+1)),v=(meta?.music||'').trim();if(!v){missionLock=false;stopRemote();selected=userTrack;resumeSelected();return}missionLock=true;if(/^st:\d+$/i.test(v)){stopRemote();selected=v.toLowerCase();choose(selected);missionLock=true;return}const ti=ST.findIndex(x=>String(x[0]).toLowerCase()===v.toLowerCase());if(ti>=0){stopRemote();selected='st:'+ti;choose(selected);missionLock=true;return}if(/^https:\/\//i.test(v)){try{const u=new URL(v);if(u.protocol==='https:'){stopRemote();selected='mission-url';const a=new Audio();a.preload='none';a.loop=true;a.volume=volume*duckFactor();a.onerror=()=>{if(remoteAudio===a)remoteFail(a)};a.src=u.href;remoteAudio=a;a.play()?.catch?.(()=>remoteFail(a));refreshUI();return}}catch(_){}}missionLock=false;selected=userTrack;resumeSelected()};
+ const oldMission=mission;mission=()=>{oldMission();playMissionMusic()};
+ let adminLootBuilt=false;const initialStart=start;start=()=>{initialStart();const mult=adminCfg.settings.lootMult,base=drops.slice();if(mult<=0){drops.forEach(d=>sc.remove(d.m));drops=[]}else{drops=base.filter(()=>mult>=1||Math.random()<mult);for(let n=1;n<Math.floor(mult);n++)for(const d of base){const copy={...d,m:d.m.clone()};copy.m.position.x+=n*.45;copy.m.position.z+=n*.45;sc.add(copy.m);drops.push(copy)}}if(!adminLootBuilt){const amount=Math.max(0,Math.min(5,mult));const original=loot.slice();loot.forEach((q,i)=>q.adminDisabled=amount<=0||(amount<1&&((i*37)%100)/100>=amount));for(let n=1;n<Math.floor(amount);n++)for(let i=0;i<original.length;i++){const q=original[i],copy={...q,x:q.x+n*.38,z:q.z+n*.38,m:q.m.clone()};copy.m.position.x=copy.x;copy.m.position.z=copy.z;copy.adminDisabled=false;sc.add(copy.m);loot.push(copy)}adminLootBuilt=true}};
+ const previousStart=start;start=()=>{previousStart();buildPlaylist();if(selected.startsWith('file:')&&!songs[+selected.slice(5)])selected='auto';if(!enabled){music=0;stopRemote();try{stopSong()}catch(_e){}}else if(!missionLock)resumeSelected();applyBus();persist();refreshUI()};
  const previousSettings=settings;settings=()=>{previousSettings();btn('🎵 রেডিও / মিউজিক',()=>{panel.style.display='block';buildPlaylist();refreshUI()});btn('🗣 ডায়ালগে মিউজিক কমানো: '+(duckDialogue?'চালু':'বন্ধ'),()=>{duckDialogue=!duckDialogue;persist();settings()})};
  const previousDraw=draw;draw=()=>{previousDraw();if(!run&&panel.style.display==='block')panel.style.display='none';refreshUI()};
  window.__dhakaMusicDebug=Object.freeze({state:()=>({enabled,volume,track:selected,duckDialogue,loadedLocalTracks:songs.length,busReady:!!musicBus}),toggle:setEnabled,setVolume:v=>{volume=Math.max(0,Math.min(1,+v||0));applyBus();persist();refreshUI()},selectTrack:choose,next:()=>stepTrack(1)});
