@@ -53,3 +53,12 @@ Browser console-এ `window.__dhakaDebug` ব্যবহার করা যা
 ### যাচাইয়ের রিপোর্ট
 
 এই turn-এ `zombie-bangla.html`-এর সব ৩২টি inline script block আলাদাভাবে `node --check`-এ parse হয়েছে; ০ syntax failure। `git diff --check`-ও চালানো হয়েছে। Browser/Three.js runtime, save-reload, reset, multi-floor movement, touch controls ও FPS device-এ পরীক্ষা করা হয়নি। বিশেষ করে interior upper-floor gameplay এবং bounding-box collision বাস্তব handset/desktop browser-এ hands-on test এখনও প্রয়োজন; parse check-কে gameplay pass হিসেবে ধরা যাবে না।
+
+## কনটেক্সট অ্যাকশন হিন্ট (সর্বশেষ UI/UX আপডেট)
+
+- স্থায়ী `.kbar` keyboard legend CSS দিয়ে সম্পূর্ণ hide করা হয়েছে; এটি layout space নেয় না। Controls/keyboard bindings অপরিবর্তিত।
+- Gameplay-এ কেবল কাছের কাজটি সম্ভব হলে মাঝামাঝি ক্রসহেয়ারের একটু নিচে ছোট glass pill আসে: desktop-এ `E/Q/C/U/G` badge এবং সংক্ষিপ্ত বাংলা নির্দেশ; গাড়ি, loot/action, NPC, নিজের বাড়ি ও garage context অগ্রাধিকার পায়। কোনো উপলভ্য কাজ না থাকলে pill থাকে না।
+- Touch/coarse pointer বা মোবাইল control mode-এ key-letter badge লুকিয়ে শুধু ছোট action label দেখায়। ফোন/ব্যাগ/sheet বা menu দৃশ্যমান থাকলে hint লুকানো থাকে। Glass background-এ `rgba(15,23,42,.42)` এবং `backdrop-filter: blur(12px)` ও webkit fallback আছে।
+- `window.__dhakaNearNPC` কেবল existing proximity detector-এর read-only alias; NPC/dialogue data বা `VOICE_DATA` পরিবর্তন হয়নি।
+
+যাচাই: inline script parse ও `git diff --check` করা হয়েছে। বাস্তব desktop/mobile browser-এ overlap, touch-mode detection ও context proximity hands-on পরীক্ষা এখনও দরকার।
