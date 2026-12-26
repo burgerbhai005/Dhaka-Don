@@ -62,3 +62,14 @@ Browser console-এ `window.__dhakaDebug` ব্যবহার করা যা
 - `window.__dhakaNearNPC` কেবল existing proximity detector-এর read-only alias; NPC/dialogue data বা `VOICE_DATA` পরিবর্তন হয়নি।
 
 যাচাই: inline script parse ও `git diff --check` করা হয়েছে। বাস্তব desktop/mobile browser-এ overlap, touch-mode detection ও context proximity hands-on পরীক্ষা এখনও দরকার।
+
+## খাবার, বাজার ও রান্না
+
+- গ্রামের বাজারের পাশে আলাদা **ফল ও সবজির দোকান** আছে। কাছে গিয়ে `Q` চাপলে ফল, কাঁচা সবজি, চাল, আটা, মসলা, বিশুদ্ধ পানি, মাছ ও চা-পাতা কেনা যায়। কেনার আগে হাতে থাকা টাকা ও ব্যাগের capacity যাচাই হয়; কেনা জিনিস সরাসরি ব্যাগে ঢোকে।
+- শহরের রেস্তোরাঁর ভাত-মাছ ও লাচ্ছির কেনাকাটাও টাকা কেটে সরাসরি ব্যাগে যোগ হয় (টাকা কম বা ব্যাগ ভরা থাকলে কেনা হয় না)।
+- `B` ব্যাগ খুলে কাঁচা সবজি/ফল/মাছ সরাসরি খাওয়া যায়—ক্ষুধা অল্প বাড়ে, health বৃদ্ধি খুব সামান্য। চাল/আটা/মসলা/চা-পাতা উপকরণ; ব্যাগ থেকেই এগুলো ব্যবহার করলে খরচ হয় না, বরং রান্নাঘরে নিতে বলে।
+- নিজের বাড়ির রান্নাঘরের কাছে `Q` দিলে recipe sheet খোলে। চাল+মাছ+মসলা দিয়ে ভাত-মাছ, চাল+সবজি+মসলা দিয়ে খিচুড়ি, সবজি+মসলা+পানি দিয়ে স্যুপ, আটা+মসলা দিয়ে রুটি, চা-পাতা+পানি দিয়ে চা, অথবা বিশুদ্ধ পানি ফুটানো যায়। শুরুতে ingredient ব্যাগ থেকে কেটে নেওয়া হয়; ছোট timer/progress দেখায়; শেষ হলে প্রস্তুত খাবার ব্যাগে যায়।
+- রান্না করা খাবার ক্ষুধার পাশাপাশি health বাড়ায় এবং অল্প সময় ধীর health recovery দেয়। গরম স্যুপ/চা/ফুটানো পানি পানির বার, উষ্ণতা ও ক্লান্তিতে প্রভাব ফেলে। HUD-তে নতুন খাদ্য-উপকরণের count দেখায়; ব্যাগে item count ও ব্যবহার-পরবর্তী প্রভাবের feedback আছে।
+- খাদ্য ও cooking-heal state `sp-loot`-এর bag/taken data-র সঙ্গে সেভ হয়; নতুন item slot যোগ হলেও পুরনো ছোট bag save নিরাপদে প্রসারিত হয়। Reset-এ run save cluster পরিষ্কার হয় এবং চলতি রান্না বাতিল হয়।
+
+যাচাই: ৩৪টি inline script block-এ `node --check` এবং `git diff --check` সফল। Browser playtest—দোকানে কেনা, ব্যাগ capacity, ingredient consumption, recipe timer, meal effect ও reload/reset persistence—এখনো হাতে চালানো হয়নি; syntax validation gameplay pass নয়।
