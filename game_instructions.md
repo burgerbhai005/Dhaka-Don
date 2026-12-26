@@ -7,7 +7,7 @@
 ## সারভাইভাল
 
 - বাইরে বৃষ্টি/ঝড়ে ভেজা বাড়ে; আশ্রয় বা শুষ্ক আবহাওয়ায় শুকায়। দীর্ঘ ভেজায় ঠান্ডা, stamina drain ও চলাচলের গতি-দণ্ড বাড়ে। ক্ষুধা/পানিশূন্যতাও চলাচল ও stamina-তে প্রভাব ফেলে; দুর্বল অবস্থায় recoil বাড়ে। HUD-তে wet/cold দেখা যায়।
-- `H` ব্যাগের ওষুধ/ব্যান্ডেজ ব্যবহার করে HP বাড়ায়, ভেজা/ঠান্ডা কিছুটা কমায়। প্রতি ব্যবহারের পর ১২ সেকেন্ড cooldown; cooldown HUD-তে দেখায়। ব্যাগে ওষুধ না থাকলে action ব্যর্থতার বার্তা দেয়। বিদ্যমান `Mitu` squad healing এবং বাড়ির bed-এ নিরাপদ ঘুমের মাধ্যমে healing/day advance রয়েছে।
+- `J` ব্যাগের ওষুধ/ব্যান্ডেজ ব্যবহার করে HP বাড়ায়, ভেজা/ঠান্ডা কিছুটা কমায়। প্রতি ব্যবহারের পর ১২ সেকেন্ড cooldown; cooldown HUD-তে দেখায়। ব্যাগে ওষুধ না থাকলে action ব্যর্থতার বার্তা দেয়। বিদ্যমান `Mitu` squad healing এবং বাড়ির bed-এ নিরাপদ ঘুমের মাধ্যমে healing/day advance রয়েছে।
 - দিন-রাতের বিদ্যমান clock-এর সঙ্গে সূর্যের intensity মসৃণভাবে পরিবর্তিত হয়। ঝড়ের lightning flash আর render-প্রতি background অন্ধকার জমিয়ে দেয় না।
 
 ## ম্যাপ, শহর ও প্রতিরোধ
@@ -82,6 +82,27 @@ Browser console-এ `window.__dhakaDebug` ব্যবহার করা যা
 - Console helper: `window.__dhakaMusicDebug.state()`, `.toggle(true|false)`, `.setVolume(0..1)`, `.selectTrack('auto'|'st:0'|'file:0')`।
 
 যাচাই: ৩৫টি inline script block-এ `node --check` সফল, `git diff --check` সফল। Browser-এ audio gesture policy, volume separation, uploaded local track, preference reload এবং mobile popover layout এখনও hands-on পরীক্ষা করা হয়নি।
+
+## Environment visual update এবং গেম অ্যাডমিন কনফিগ ও smoke test
+
+Environment pass-এ ১১×১০ building footprint-এ grass/tree instance filter যোগ হয়েছে; primary loot type-গুলো cube ছাড়াও cylinder silhouettes পায়। Rain এখন ৩০০টি হালকা তির্যক line streak-এ চলে, আর পৃথক ১৫০-dot snow particle mode (`তুষার`) যোগ হয়েছে। Home interior-এ living seating/TV/rug, bedside wardrobe/lamp ও ceiling fan/light যোগ হয়েছে; বিদ্যমান room layout/furniture/save logic সরানো হয়নি। Weather mode দেখতে console-এ একবারে একটি মান দিন: `__dhakaDebug.weather('তুষার')`, `__dhakaDebug.weather('বৃষ্টি')`, `__dhakaDebug.weather('পরিষ্কার')` বা `__dhakaDebug.weather('কুয়াশা')`।
+
+গুরুত্বপূর্ণ সীমা: এসব পরিবর্তন code-level; বাস্তব browser rendering, collisions, stair navigation, দোকান-দোকান visual walk-through ও Android FPS hands-on যাচাই করা হয়নি। Shop catalog আগের category-specific `FIT` layout-এই রয়ে গেছে; সব দোকানের bespoke stock complete নয়। Full building floor/stair geometry rewrite করা হয়নি—current tower stairs interaction এখনও teleport-style transition। এগুলো acceptance complete বলে দাবি করা হচ্ছে না।
+
+Controls: `H` হর্নের জন্য অক্ষত; `J` ব্যাগের ওষুধ/cooldown ব্যবহার করে।
+
+Smoke checklist: বাড়ির living/bedroom এ হাঁটা ও furniture clip দেখুন; দোকান/বহুতল enter/exit ও stairs transition দেখুন; building-এর ভিতরে grass/tree এবং furniture-এর ওপর loot নেই যাচাই করুন; rain slanted, snow round, clear no particles পরীক্ষা করুন; pickup icon/quantity ও loot count দেখুন; game-admin mission/audio, `VOICE_DATA`, `sp-*` save/reload আর dialogue duck smoke test করুন।
+
+`game-admin.html` আলাদা admin পৃষ্ঠা; এটি গেমে embed করা হয়নি। একই browser/profile-এ save করলে `dhaka_game_admin_v1` config গেমে পড়ে। mission ID `m1`–`m6` দিয়ে ক্রম, title ও গান (`st:2`, built-in track name বা HTTPS audio URL) নির্ধারিত হয়; progress-এর `sp-mi` ordinal key অপরিবর্তিত। ফাঁকা/অবৈধ JSON, অচেনা track বা audio ব্যর্থ হলে নীরবে default music/config-এ fallback হয়। Pasted fallback: `window.__dhakaAdminConfig.setFallbackJSON(jsonText)`; বিকল্প `sessionStorage` key `dhaka_game_admin_fallback`; মুছতে `.clearFallback()`। এটি browser-local convenience, authentication/security নয়; DevTools দিয়ে বদলানো যায়।
+
+`mission-audio-admin.html` আলাদা ১০-slot প্যানেল; `dhaka_mission_audio_v1`-এ HTTPS URL বা লোকাল অডিও data সংরক্ষণ করে। Export/Import JSON-এও একই দশটি slot থাকে। বর্তমান campaign-এ চলমান mission number অনুযায়ী ১–৬ slot ব্যবহৃত হয়; ৭–১০ slot ভবিষ্যৎ/অতিরিক্ত mission-এর জন্য রাখা। অডিও ব্যর্থ হলে playlist/user music fallback হয়।
+
+সংক্ষিপ্ত smoke test:
+1. `m1`/`m2` order এবং `st:2` music save/reload করুন; mission transition-এ objective/gান বদল ও dialogue duck যাচাই করুন।
+2. `lootMult` ০, ০.৫, ২ দিয়ে নতুন run: loot বন্ধ/কম-সম্ভাব্য/বেশি যাচাই করুন।
+3. `medCd=3` দিয়ে ওষুধ ব্যবহার করে cooldown যাচাই করুন।
+4. `hintMode=off`-এ context pill লুকানো, `context`-এ কাছে action থাকলে দেখানো যাচাই করুন।
+5. `sp-*` save/reload করুন; progress অক্ষত এবং blank/invalid JSON বা dead audio URL-এ console error/dialogue disruption নেই নিশ্চিত করুন।
 
 ## রেডিও প্লেলিস্ট ও ডায়ালগ ডাকে মিউজিক
 

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>শেষ প্রহর: ঢাকা — Game Admin Panel</title>
+  <style>
+    :root{color-scheme:dark}*{box-sizing:border-box}body{font-family:system-ui,'Hind Siliguri',sans-serif;background:#0f1218;color:#eef2f7;margin:0;padding:20px}.wrap{max-width:860px;margin:0 auto}.card{background:#181e29;border:1px solid #2b3548;border-radius:12px;padding:16px;margin-bottom:14px}h1{font-size:21px;margin:0 0 12px}h2{font-size:15px;margin:0 0 10px;color:#b9cae0}.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}input,textarea,button{border-radius:8px;border:1px solid #38445c;background:#0d1118;color:#eef2f7;padding:9px 11px;font-size:14px}input{flex:1;min-width:145px}button{cursor:pointer;background:#26538a;border-color:#3b75ba}button.sec{background:#232b3a}button.del{background:#6e2430;border-color:#9b3445}.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid #273142}.item-title{min-width:0;overflow-wrap:anywhere}.meta{font-size:12px;color:#9fb0c8}.item-actions{display:flex;gap:5px;flex-shrink:0}textarea{width:100%;min-height:170px;font-family:ui-monospace,monospace}.note{font-size:12px;line-height:1.5;color:#a9bad0}.status{min-height:1.5em;color:#83e0b5;font-size:12px}@media(max-width:560px){body{padding:12px}.item{align-items:flex-start}.item-actions button{padding:7px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>Game Admin Panel</h1>
+    <p class="note">এই প্যানেল ও গেম একই origin-এ খুলুন, তারপর JSON সেভ করুন। সেটিংস শুধু এই browser-এর localStorage-এ থাকে—এটি নিরাপত্তা/সার্ভার-সাইড admin ব্যবস্থা নয়। গান ফাঁকা রাখলে গেমের built-in mood music চলবে; track হিসেবে <code>st:2</code>, built-in গানের নাম, বা একটি https audio URL ব্যবহার করা যায়।</p>
+    <section class="card">
+      <h2>মিশন ক্রম ও গান ম্যাপিং</h2>
+      <div class="row">
+        <input id="mId" placeholder="মিশন ID (যেমন: m1_yard)" maxlength="64" />
+        <input id="mTitle" placeholder="নাম (যেমন: আঙিনা পরিষ্কার)" maxlength="100" />
+        <input id="mMusic" placeholder="গান ID (st:2) / নাম / https URL" maxlength="500" />
+        <button id="addMission" type="button">মিশন যোগ</button>
+      </div>
+      <div id="missions"></div>
+    </section>
+    <section class="card">
+      <h2>সাধারণ গেম সেটিংস</h2>
+      <div class="row">
+        <input id="zombieMult" type="number" min="0" max="4" step="0.1" aria-label="Zombie multiplier" placeholder="Zombie spawn mult (1.0)" />
+        <input id="lootMult" type="number" min="0" max="5" step="0.1" aria-label="Loot multiplier" placeholder="Loot mult (1.0)" />
+        <input id="medCd" type="number" min="0" max="120" step="1" aria-label="Medicine cooldown" placeholder="Med cooldown sec (12)" />
+        <select id="hintMode" aria-label="Hint mode"><option value="context">Context hint</option><option value="off">বন্ধ</option></select>
+      </div>
+    </section>
+    <section class="card">
+      <div class="row"><button id="saveBtn" type="button">সেভ &amp; কপি JSON</button><button id="importBtn" class="sec" type="button">JSON ইম্পোর্ট</button><button id="resetBtn" class="del" type="button">রিসেট</button></div>
+      <textarea id="jsonBox" spellcheck="false" aria-label="Admin JSON"></textarea><div id="status" class="status" role="status"></div>
+    </section>
+  </main>
+  <script>
+    (()=>{
+      'use strict';const KEY='dhaka_game_admin_v1', $=id=>document.getElementById(id), defaults=()=>({missions:[
+        {id:'m1',title:'মা ফার্মেসী থেকে ওষুধ আনো',music:''},{id:'m2',title:'থানা থেকে রফিককে উদ্ধার করো',music:''},{id:'m3',title:'কাঁচাবাজারে যাও',music:''},{id:'m4',title:'করিম গ্যারেজে যাও',music:''},{id:'m5',title:'হাসপাতালে ভ্যাকসিন খুঁজো',music:''},{id:'m6',title:'ভ্যাকসিন নিয়ে বাড়ি ফেরো',music:''}
+      ],settings:{zombieMult:1,lootMult:1,medCd:12,hintMode:'context'}});
+      let cfg=defaults();
+      const safeConfig=v=>{if(!v||typeof v!=='object'||Array.isArray(v))throw Error('bad');const d=defaults();const m=Array.isArray(v.missions)?v.missions.filter(x=>x&&typeof x==='object'&&!Array.isArray(x)).slice(0,30).map((x,i)=>({id:String(x.id||'m'+(i+1)).slice(0,64),title:String(x.title||'').slice(0,100),music:String(x.music||'').slice(0,500)})):d.missions;const s=v.settings&&typeof v.settings==='object'&&!Array.isArray(v.settings)?v.settings:{};return{missions:m.length?m:d.missions,settings:{zombieMult:clamp(s.zombieMult,0,4,1),lootMult:clamp(s.lootMult,0,5,1),medCd:clamp(s.medCd,0,120,12),hintMode:s.hintMode==='off'?'off':'context'}}};
+      function clamp(v,min,max,fallback){const n=Number(v);return Number.isFinite(n)?Math.max(min,Math.min(max,n)):fallback}
+      function sync(){ $('zombieMult').value=cfg.settings.zombieMult;$('lootMult').value=cfg.settings.lootMult;$('medCd').value=cfg.settings.medCd;$('hintMode').value=cfg.settings.hintMode;$('jsonBox').value=JSON.stringify(cfg,null,2);render() }
+      function render(){const box=$('missions');box.replaceChildren();cfg.missions.forEach((m,i)=>{const row=document.createElement('div');row.className='item';const text=document.createElement('div');text.className='item-title';const title=document.createElement('strong');title.textContent=`${i+1}. ${m.title||m.id}`;const id=document.createElement('div');id.className='meta';id.textContent='ID: '+m.id;const music=document.createElement('div');music.className='meta';music.textContent='গান: '+(m.music||'অটো মুড');text.append(title,id,music);const actions=document.createElement('div');actions.className='item-actions';const up=document.createElement('button');up.type='button';up.textContent='↑';up.className='sec';up.disabled=i===0;up.onclick=()=>move(i,-1);const down=document.createElement('button');down.type='button';down.textContent='↓';down.className='sec';down.disabled=i===cfg.missions.length-1;down.onclick=()=>move(i,1);const del=document.createElement('button');del.type='button';del.textContent='মুছো';del.className='del';del.onclick=()=>{cfg.missions.splice(i,1);render();};actions.append(up,down,del);row.append(text,actions);box.append(row)})}
+      function move(i,d){const j=i+d;if(j<0||j>=cfg.missions.length)return;[cfg.missions[i],cfg.missions[j]]=[cfg.missions[j],cfg.missions[i]];render()}
+      function readInputs(){cfg.settings={zombieMult:clamp($('zombieMult').value,0,4,1),lootMult:clamp($('lootMult').value,0,5,1),medCd:clamp($('medCd').value,0,120,12),hintMode:$('hintMode').value==='off'?'off':'context'}}
+      function save(){readInputs();try{localStorage.setItem(KEY,JSON.stringify(cfg));$('jsonBox').value=JSON.stringify(cfg,null,2);$('status').textContent='এই browser-এ সেভ হয়েছে। গেম রিফ্রেশ/নতুন run শুরু করলে config পড়বে।'}catch(_){$('status').textContent='এই browser-এ localStorage সেভ করা যায়নি।'}render()}
+      $('addMission').onclick=()=>{const id=$('mId').value.trim(),title=$('mTitle').value.trim(),music=$('mMusic').value.trim();if(!id){$('status').textContent='মিশন ID লাগবে।';return}cfg.missions.push({id,title,music});$('mId').value=$('mTitle').value=$('mMusic').value='';render()};
+      $('saveBtn').onclick=()=>{save();try{navigator.clipboard?.writeText($('jsonBox').value).then(()=>{$('status').textContent='সেভ ও JSON কপি হয়েছে।'}).catch(()=>{})}catch(_){}};
+      $('importBtn').onclick=()=>{try{cfg=safeConfig(JSON.parse($('jsonBox').value));sync();save()}catch(_){$('status').textContent='JSON পড়া যায়নি; আগের config অপরিবর্তিত আছে।'}};
+      $('resetBtn').onclick=()=>{try{localStorage.removeItem(KEY)}catch(_){}cfg=defaults();sync();$('status').textContent='ডিফল্ট config দেখানো হচ্ছে; সেভ চাপলে প্রয়োগ হবে।'};
+      try{const raw=localStorage.getItem(KEY);if(raw){const parsed=JSON.parse(raw);cfg=safeConfig(parsed)}}catch(_){cfg=defaults()}sync();
+    })();
+  </script>
+</body>
+</html>
