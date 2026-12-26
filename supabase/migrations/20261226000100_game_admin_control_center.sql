@@ -24,7 +24,7 @@ create table if not exists public.game_admin_config (
   updated_by uuid references auth.users(id) on delete set null
 );
 alter table public.game_admin_config enable row level security;
-revoke all on public.game_admin_config from public;
+revoke all on public.game_admin_config from public, anon;
 grant select on public.game_admin_config to anon, authenticated;
 grant insert, update on public.game_admin_config to authenticated;
 drop policy if exists "public reads published game config" on public.game_admin_config;
