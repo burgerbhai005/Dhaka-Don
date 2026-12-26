@@ -1381,7 +1381,7 @@ const st=start;start=()=>{st();for(const s of scenes)s.done=0};
 const mkb=(t,pos,f)=>{const b=el('position:fixed;z-index:9;display:none;border:0;border-radius:12px;padding:10px 13px;background:#000b;color:#fff;font:700 15px Hind Siliguri,sans-serif;'+pos,t,'button');b.onclick=f;return b};
 // কথা বলা
 const wp=new T3.Vector3;let folkL=[],scan=0;
-const nearNPC=()=>{const z=new Set(zs.map(o=>o.g));return folkL.map(g=>{g.getWorldPosition(wp);return{g,d:Math.hypot(wp.x-P.x,wp.z-P.z),y:wp.y}}).filter(a=>a.d<2.8&&Math.abs(a.y-P.y)<1.6&&!z.has(a.g)&&Math.abs(a.g.rotation.x)<.5&&a.g.visible).sort((a,b)=>a.d-b.d)[0]};
+const nearNPC=()=>{const z=new Set(zs.map(o=>o.g));return folkL.map(g=>{g.getWorldPosition(wp);return{g,d:Math.hypot(wp.x-P.x,wp.z-P.z),y:wp.y}}).filter(a=>a.d<2.8&&Math.abs(a.y-P.y)<1.6&&!z.has(a.g)&&Math.abs(a.g.rotation.x)<.5&&a.g.visible).sort((a,b)=>a.d-b.d)[0]};window.__dhakaNearNPC=nearNPC;
 const Q=[['👋 কেমন আছেন?',['বেঁচে আছি, এটাই অনেক।','ভালো না ভাই, রাতে ঘুম হয় না।','আল্লাহ রাখছে, আপনি কেমন?']],['📰 কী খবর?',['শহরের দিকে জম্বি অনেক, সাবধান।','শুনলাম বেগুনি দাগওয়ালাগুলো খুব শক্ত।','সর্দার মারলে ভালো টাকা পাওয়া যায়।']],['🧭 কোথায় কী পাবো?',['বাড়ির কাছে বাজারে জিনিস পাবেন।','উত্তরের বহুতলে দরজা ভাঙলে টাকা মিলতে পারে।','পশ্চিমে সেনা ক্যাম্প আছে, সেখানে নিরাপদ।']],['🤝 কিছু লাগবে?',['খাবার পানি পেলে ভালো হতো।','না ভাই, নিজের খেয়াল রাখেন।','একটু সাহস দিয়েন, তাতেই হবে।']]];
 const talkTo=()=>{const n=nearNPC();if(!n)return say('কাছে কেউ নেই');card('💬 কী বলবে?',Q.map(([q,a])=>[q,()=>{sheet.style.display='none';say('🗣 '+pick(a))}]))};
 const bTalk=mkb('💬 কথা (C)','left:50%;bottom:190px;transform:translateX(-50%)',talkTo);
@@ -1747,5 +1747,33 @@ window.addEventListener('error',e=>{const s=document.getElementById('story');if(
   const oldFloorStart=start;start=()=>{try{const raw=localStorage.getItem('sp-23');if(raw){const q=JSON.parse(raw);if(!validFloorState(q))localStorage.removeItem('sp-23')}}catch(_e){try{localStorage.removeItem('sp-23')}catch(_x){}}return oldFloorStart()};
   const dbg=window.__dhakaInteriorDebug; if(dbg)window.__dhakaInteriorDebug=Object.freeze({...dbg,check:()=>({state:dbg.state(),floorSaveValid:(()=>{try{return validFloorState(JSON.parse(localStorage.getItem('sp-23')||'null'))}catch(_e){return false}})(),furnitureCollisionRects:collisionByFurniture.size})});
 })();
+</script>
+<style>
+.kbar{display:none!important;visibility:hidden!important;height:0!important;min-height:0!important;padding:0!important;margin:0!important;overflow:hidden!important}
+#context-action-hint{position:absolute;z-index:30;left:50%;top:calc(50% + 34px);transform:translateX(-50%);display:none;align-items:center;gap:9px;max-width:min(88vw,340px);padding:7px 12px;border:1px solid rgba(255,255,255,.20);border-radius:999px;background:rgba(15,23,42,.42);color:#f8fafc;box-shadow:0 8px 24px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.08);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font:600 13px/1.2 'Hind Siliguri',sans-serif;white-space:nowrap;pointer-events:none;user-select:none}
+#context-action-hint .hint-key{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border:1px solid rgba(255,255,255,.26);border-radius:8px;background:rgba(255,255,255,.14);color:#fff;font:800 12px/1 sans-serif;box-shadow:0 2px 9px rgba(0,0,0,.18)}
+#context-action-hint .hint-label{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:700px),(pointer:coarse){#context-action-hint{top:auto;bottom:calc(18px + env(safe-area-inset-bottom));font-size:12px;padding:6px 10px;gap:7px}}
+</style>
+<script>
+// Context-only glass action prompt; hide the persistent keyboard legend without changing game controls.
+(()=>{
+ const hint=el('','<span class="hint-key"></span><span class="hint-label"></span>');hint.id='context-action-hint';
+ const keyEl=hint.querySelector('.hint-key'),labelEl=hint.querySelector('.hint-label');let scanAt=0,cached=null;
+ const hiddenUI=()=>!run||$('menu').style.display!=='none'||phone.style.display==='block'||bagBox.style.display==='block'||sheet.style.display==='block';
+ const touchMode=()=>matchMedia('(pointer:coarse)').matches||set5.ctl==='mob';
+ const select=()=>{
+  if(car){if(gar.style.display!=='none')return{key:'G',desktop:'সারাই ও তেল',touch:'সারাই ও তেল'};return{key:'E',desktop:'গাড়ি থেকে নামো',touch:'নামো'}}
+  const vehicle=vs.find(v=>Math.hypot(v.x-P.x,v.z-P.z)<v.l/2+1.8);
+  if(vehicle)return{key:'E',desktop:'গাড়িতে ওঠো',touch:'গাড়িতে ওঠো'};
+  if(near()>=0)return{key:'Q',desktop:'লুট নাও',touch:'লুট নাও'};
+  const action=job();if(action){const t=String(action[0]||'');let text=/দরজা/.test(t)?'দরজা ভাঙো':/লুট|সিন্দুক|তাকের রসদ/.test(t)?'লুট নাও':/ওয়ার্কবেঞ্চ/.test(t)?'ওয়ার্কবেঞ্চ':/বক্স/.test(t)?'বক্স খোলো':/এটিএম|জমা দাও/.test(t)?'টাকা জমা':/গাড়িতে তোলো|ট্রাকে তোলো/.test(t)?'গাড়িতে তোলো':/মাল নামাও|কাঠ নামাও/.test(t)?'মাল নামাও':/কথা|আলোচনা/.test(t)?'কথা বলো':/সিঁড়ি|উপরে|নিচে/.test(t)?'ফ্লোর বদলাও':/বের হও|দরজা খোলো|গেট খোলো/.test(t)?'প্রবেশ/বের হও':/ঘুমাও/.test(t)?'ঘুমাও':/পানি খাও|সবজি তোলো/.test(t)?'ব্যবহার করো':/কাটো/.test(t)?'কাঠ কাটো':'কাজ করো';return{key:'Q',desktop:text,touch:text}}
+  if(window.__dhakaNearNPC?.())return{key:'C',desktop:'কথা বলো',touch:'কথা বলো'};
+  if(atHome())return{key:'U',desktop:'বাড়ির আপগ্রেড',touch:'বাড়ি আপগ্রেড'};
+  return null;
+ };
+ const updateHint=()=>{if(hiddenUI()){hint.style.display='none';cached=null;return}const now=performance.now();if(now-scanAt>180){scanAt=now;cached=select()}if(!cached){hint.style.display='none';return}const mobile=touchMode();keyEl.textContent=mobile?'':cached.key;keyEl.style.display=mobile?'none':'inline-grid';labelEl.textContent=mobile?cached.touch:cached.desktop;hint.style.display='inline-flex'};
+ const oldDraw=draw;draw=()=>{oldDraw();updateHint()};
+ })();
 </script>
 </body></html>
