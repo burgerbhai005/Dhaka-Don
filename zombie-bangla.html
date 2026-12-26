@@ -570,7 +570,7 @@ const css=document.createElement('style');css.textContent=`.bag{position:absolut
 .ph button.row{display:block;width:100%;margin:5px 0;text-align:left;background:#ffffff1f;border:0;border-radius:16px;padding:12px}`;document.head.appendChild(css);
 const bagBox=el('');bagBox.className='bag';bagBox.style.display='none';
 openBag=(toggle=true)=>{if(!run)return;if(toggle&&bagBox.style.display!='none')return bagBox.style.display='none';document.exitPointerLock?.();phone.style.display='none';bagBox.style.display='block';bagBox.innerHTML=`<b>🎒 আমার ব্যাগ ${count()}/${CAP}</b><p>ব্যবহার করতে চাপ দাও</p><div class="grid"></div>`;const g=bagBox.querySelector('.grid'),have=IT.flatMap((_,k)=>bag[k]?[k]:[]);
-for(let i=0;i<30;i++){const b=document.createElement('button'),k=have[i];if(k!=null){b.innerHTML=IT[k][0].split(' ')[0]+`<small>${bag[k]}</small>`;b.title=IT[k][0];b.onclick=()=>{if(IT[k][2]()!==false){bag[k]--;say(IT[k][0]+' ব্যবহার করলে');save();openBag(false)}}}g.appendChild(b)}
+for(let i=0;i<30;i++){const b=document.createElement('button'),k=have[i];if(k!=null){b.innerHTML=IT[k][0].split(' ')[0]+`<small>${bag[k]}</small>`;b.title=IT[k][0];b.onclick=()=>{if(IT[k][2]()!==false){bag[k]--;say(IT[k][3]||IT[k][0]+' ব্যবহার করলে');save();openBag(false)}}}g.appendChild(b)}
 const x=document.createElement('button');x.textContent='✖ ব্যাগ বন্ধ';x.onclick=()=>bagBox.style.display='none';bagBox.appendChild(x)};
 for(const b of $('wrap').querySelectorAll('button'))if(b.textContent=='🎒')b.onclick=()=>openBag();
 // ফোন
@@ -931,7 +931,7 @@ const ask13=(q,f)=>{card(q,[['✔ পাঠাও',()=>{const v=i.value.trim();s
 CT.push(['কাঠমিস্ত্রি','👷','',[]]);const dial12=dial;dial=c=>c[0]=='কাঠমিস্ত্রি'?carpenter():dial12(c);
 // কাজের বোতাম
 const car12=()=>vs.find(v=>Math.hypot(v.x-P.x,v.z-P.z)<8);
-const shop=s=>card(`${s.n} · ৳${money}`,s.it.map(([k,n,c])=>[`${n} · ৳${c}`,()=>{if(money<c)return say('টাকা কম');money-=c;Y.buy.push(k);say(n+' কেনা হলো। গাড়ি কাছে এনে তোলো');save();shop(s)}]));
+const shop=s=>card(`${s.n} · ৳${money}`,s.it.map(([k,n,c])=>[`${n} · ৳${c}`,()=>{if(money<c)return say('টাকা কম');if(s.n.includes('রেস্তোরাঁ')&&window.__dhakaPurchaseRestaurant){window.__dhakaPurchaseRestaurant(k,n,c);save();shop(s);return}money-=c;Y.buy.push(k);say(n+' কেনা হলো। গাড়ি কাছে এনে তোলো');save();shop(s)}]));
 const openBox=()=>{if(!Y.box){Y.box=1;made.axe=made.da=1;wood+=3;equip(4);say('বক্সে পেলে: 🪓 কুড়াল, 🔪 দা, ৩টা কাঠ');save()}else say('বক্স এখন খালি')};
 const unload=()=>{for(const k of Y.load){if(k=='gun')Y.gun=1;else if(k=='ammo')P.ammo+=30;else if(k=='food')P.food=100;else if(k=='water')P.water=100;else Y.stock.push(k)}Y.load=[];say('মালামাল নামানো হলো');save()};
 const job12=job;job=()=>{if(car)return job12();
@@ -1775,5 +1775,64 @@ window.addEventListener('error',e=>{const s=document.getElementById('story');if(
  const updateHint=()=>{if(hiddenUI()){hint.style.display='none';cached=null;return}const now=performance.now();if(now-scanAt>180){scanAt=now;cached=select()}if(!cached){hint.style.display='none';return}const mobile=touchMode();keyEl.textContent=mobile?'':cached.key;keyEl.style.display=mobile?'none':'inline-grid';labelEl.textContent=mobile?cached.touch:cached.desktop;hint.style.display='inline-flex'};
  const oldDraw=draw;draw=()=>{oldDraw();updateHint()};
  })();
+</script>
+<style>
+#food-stock-hud{position:absolute;z-index:18;left:8px;top:clamp(150px,calc(8px + 180px),225px);max-width:min(72vw,280px);padding:5px 8px;border:1px solid #ffffff26;border-radius:10px;background:rgba(15,23,42,.48);color:#f8fafc;font:600 10px/1.4 'Hind Siliguri',sans-serif;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);pointer-events:none;display:none}
+#cook-progress{position:absolute;z-index:24;left:50%;top:58%;transform:translate(-50%,-50%);width:min(250px,72vw);padding:9px 12px;border:1px solid #ffffff35;border-radius:14px;background:rgba(15,23,42,.68);color:white;text-align:center;font:600 13px 'Hind Siliguri',sans-serif;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:none;pointer-events:none}
+#cook-progress .track{height:6px;margin-top:7px;border-radius:8px;background:#ffffff2b;overflow:hidden}#cook-progress .track i{display:block;width:0;height:100%;background:linear-gradient(90deg,#f59e0b,#34d399);border-radius:inherit}
+</style>
+<script>
+// Food inventory, market produce kiosk, restaurant purchases and home cooking.
+(()=>{
+ const defs=[
+  ['🥬 কাঁচা সবজি','#55a84f',()=>{P.food=Math.min(100,P.food+13);P.hp=Math.min(100,P.hp+1)},'ক্ষুধা +১৩ · HP +১'],
+  ['🍎 ফল','#df5353',()=>{P.food=Math.min(100,P.food+16);P.hp=Math.min(100,P.hp+2)},'ক্ষুধা +১৬ · HP +২'],
+  ['🍚 চাল','#e5c776',()=>{say('চাল রান্নার উপকরণ—কিচেনে ভাত/খিচুড়ি বানাও');return false},'রান্নার উপকরণ · কিচেনে ব্যবহার করো'],
+  ['🌾 আটা','#c9a36a',()=>{say('আটা রান্নার উপকরণ—কিচেনে রুটি বানাও');return false},'রান্নার উপকরণ · কিচেনে ব্যবহার করো'],
+  ['🧂 মসলা','#bb6e36',()=>{say('মসলা রান্নার উপকরণ—কিচেনে ব্যবহার করো');return false},'রান্নার উপকরণ · কিচেনে ব্যবহার করো'],
+  ['💧 বিশুদ্ধ পানি','#42a5dc',()=>{P.water=Math.min(100,P.water+34);P.stam=Math.min(100,P.stam+3)},'পানি +৩৪ · ক্লান্তি কিছুটা কমে'],
+  ['🐟 মাছ','#4990ad',()=>{P.food=Math.min(100,P.food+8)},'ক্ষুধা +৮ · কাঁচা মাছ; আগে রান্না করো'],
+  ['🍃 চা-পাতা','#49834c',()=>{say('চা-পাতা রান্নার উপকরণ—কিচেনে চা বানাও');return false},'রান্নার উপকরণ · কিচেনে ব্যবহার করো'],
+  ['🍲 সবজি খিচুড়ি','#d58c35',()=>{P.food=Math.min(100,P.food+38);P.hp=Math.min(100,P.hp+10);healBuff=Math.max(healBuff,22)},'ক্ষুধা +৩৮ · HP +১০ · ধীরে আরও আরোগ্য'],
+  ['🥣 গরম স্যুপ','#d6a14c',()=>{P.food=Math.min(100,P.food+24);P.hp=Math.min(100,P.hp+8);healBuff=Math.max(healBuff,18);warm(10)},'ক্ষুধা +২৪ · HP +৮ · উষ্ণতা ও ধীর আরোগ্য'],
+  ['🍛 ভাত-মাছ তরকারি','#c65e35',()=>{P.food=Math.min(100,P.food+42);P.hp=Math.min(100,P.hp+12);healBuff=Math.max(healBuff,26)},'ক্ষুধা +৪২ · HP +১২ · ধীরে আরও আরোগ্য'],
+  ['🫓 রুটি','#d6b16d',()=>{P.food=Math.min(100,P.food+27);P.hp=Math.min(100,P.hp+5);healBuff=Math.max(healBuff,12)},'ক্ষুধা +২৭ · HP +৫'],
+  ['🍵 চা','#a66c3c',()=>{P.water=Math.min(100,P.water+22);P.stam=Math.min(100,P.stam+10);warm(14)},'পানি +২২ · ক্লান্তি/ঠান্ডা কমে'],
+  ['♨️ ফুটানো পানি','#74a9c4',()=>{P.water=Math.min(100,P.water+42);P.stam=Math.min(100,P.stam+5);warm(8)},'পানি +৪২ · উষ্ণতা বাড়ে'],
+  ['🥤 লাচ্ছি','#e7d99e',()=>{P.water=Math.min(100,P.water+26);P.stam=Math.min(100,P.stam+5)},'পানি +২৬ · ক্লান্তি কিছুটা কমে']
+ ];
+ const oldLen=IT.length;defs.forEach(d=>IT.push(d));while(bag.length<IT.length)bag.push(0);
+ const ID=Object.fromEntries(defs.map((d,i)=>[d[0],oldLen+i]));let healBuff=0,cookTask=null,uiAt=0;
+ const product=(label,n)=>{const i=ID[label];if(i==null)return false;if(count()>=CAP)return say('ব্যাগ ভরে গেছে'),false;bag[i]++;say(n+' ব্যাগে যোগ হলো · এখন ×'+bag[i]);save();return true};
+ const warm=n=>{try{const s=window.__survivalState?.();if(s)s.set(s.wet,Math.max(0,s.cold-n),s.healCooldown)}catch(_e){}};
+ const buyStock=(label,price)=>{if(money<price){say('টাকা যথেষ্ট নেই—কেনাকাটা হয়নি');return false}if(count()>=CAP){say('ব্যাগ ভরে গেছে');return false}money-=price;return product(label,'কেনা জিনিস')};
+ window.__dhakaPurchaseRestaurant=(kind,name,price)=>{const label=kind==='food'?'🍛 ভাত-মাছ তরকারি':'🥤 লাচ্ছি';return buyStock(label,price)};
+ // Visually distinct open-air produce stand at the village bazaar edge.
+ const sx=-155,sz=-9,g=new T3.Group();sc.add(g);
+ box('#8b5a30',6,.18,2.3,sx,.88,sz,g);for(const x of[-2.7,2.7])for(const z of[-.85,.85])box('#674127',.16,1.7,.16,sx+x,.2,sz+z,g);
+ box('#2f8f4e',6,.22,2.8,sx,2.1,sz,g).rotation.z=-.04;box('#e3b940',6,.12,.12,sx,2.22,sz,g);
+ for(let row=0;row<2;row++)for(let j=0;j<8;j++){const x=sx-2.35+j*.67,z=sz-.55+row*.95;box('#7b4b2c',.58,.34,.68,x,.35,z,g);for(let k=0;k<3;k++)box(['#cf3d37','#e5a72e','#4c9b45','#8e5ab2'][(j+k+row)%4],.15,.16,.16,x-.16+k*.16,.61,z,g,BALL)}
+ const signCanvas=document.createElement('canvas');signCanvas.width=640;signCanvas.height=128;const sx2=signCanvas.getContext('2d');sx2.fillStyle='#1e623b';sx2.fillRect(0,0,640,128);sx2.strokeStyle='#f2d35d';sx2.lineWidth=8;sx2.strokeRect(6,6,628,116);sx2.fillStyle='#fff';sx2.textAlign='center';sx2.font='bold 54px sans-serif';sx2.fillText('ফল ও সবজির দোকান',320,82);const signMesh=new T3.Mesh(new T3.PlaneGeometry(6,1.2),new T3.MeshBasicMaterial({map:new T3.CanvasTexture(signCanvas),transparent:true,side:T3.DoubleSide}));signMesh.position.set(sx,2.75,sz+1.18);g.add(signMesh);
+ const produce=[['🍎 ফল','🍎 ফল',35],['🥬 কাঁচা সবজি','🥬 কাঁচা সবজি',30],['🍚 চাল','🍚 চাল',65],['🌾 আটা','🌾 আটা',55],['🧂 মসলা','🧂 মসলা',25],['💧 বিশুদ্ধ পানি','💧 বিশুদ্ধ পানি',20],['🐟 মাছ','🐟 মাছ',90],['🍃 চা-পাতা','🍃 চা-পাতা',18]];
+ const market=()=>card('🥬 ফল ও সবজির দোকান · হাতে ৳'+money,produce.map(([n,id,c])=>[n+' · ৳'+c+' · ব্যাগ ×'+bag[ID[id]],()=>{if(buyStock(id,c))market()}]));
+ const inKitchen=()=>Math.abs(P.x-(HX-6.75))<3.6&&Math.abs(P.z-(HZ-9.5))<4.8&&P.y<1.5;
+ const kitchen=()=>card('🍳 বাড়ির রান্নাঘর · ব্যাগে জিনিসের সংখ্যা',[
+  [`🍚 মাছ-ভাত · চাল ${bag[ID['🍚 চাল']]} + মাছ ${bag[ID['🐟 মাছ']]} + মসলা ${bag[ID['🧂 মসলা']]} · ৩ সেকেন্ড`,()=>beginCook('riceFish',['🍚 চাল','🐟 মাছ','🧂 মসলা'],'🍛 ভাত-মাছ তরকারি',3)],
+  [`🍲 খিচুড়ি · চাল ${bag[ID['🍚 চাল']]} + সবজি ${bag[ID['🥬 কাঁচা সবজি']]} + মসলা ${bag[ID['🧂 মসলা']]} · ২.৫ সেকেন্ড`,()=>beginCook('khichuri',['🍚 চাল','🥬 কাঁচা সবজি','🧂 মসলা'],'🍲 সবজি খিচুড়ি',2.5)],
+  [`🥣 স্যুপ · সবজি ${bag[ID['🥬 কাঁচা সবজি']]} + মসলা ${bag[ID['🧂 মসলা']]} + পানি ${bag[ID['💧 বিশুদ্ধ পানি']]} · ২ সেকেন্ড`,()=>beginCook('soup',['🥬 কাঁচা সবজি','🧂 মসলা','💧 বিশুদ্ধ পানি'],'🥣 গরম স্যুপ',2)],
+  [`🫓 রুটি · আটা ${bag[ID['🌾 আটা']]} + মসলা ${bag[ID['🧂 মসলা']]} · ২.৫ সেকেন্ড`,()=>beginCook('roti',['🌾 আটা','🧂 মসলা'],'🫓 রুটি',2.5)],
+  [`🍵 চা · চা-পাতা ${bag[ID['🍃 চা-পাতা']]} + পানি ${bag[ID['💧 বিশুদ্ধ পানি']]} · ১.৮ সেকেন্ড`,()=>beginCook('tea',['🍃 চা-পাতা','💧 বিশুদ্ধ পানি'],'🍵 চা',1.8)],
+  [`♨️ পানি ফুটাও · বিশুদ্ধ পানি ${bag[ID['💧 বিশুদ্ধ পানি']]} · ১.৫ সেকেন্ড`,()=>beginCook('boil',['💧 বিশুদ্ধ পানি'],'♨️ ফুটানো পানি',1.5)]
+ ]);
+ const progress=document.createElement('div');progress.id='cook-progress';progress.innerHTML='<span></span><div class="track"><i></i></div>';wrap.appendChild(progress);const progressText=progress.querySelector('span'),progressFill=progress.querySelector('i');
+ function beginCook(recipe,ingredients,out,duration){if(cookTask)return say('আগের রান্নাটা শেষ হতে দাও');const need={};ingredients.forEach(n=>need[ID[n]]=(need[ID[n]]||0)+1);if(Object.entries(need).some(([i,n])=>bag[i]<n))return say('উপকরণ কম—আগে বাজার থেকে কিনে আনো');Object.entries(need).forEach(([i,n])=>bag[i]-=n);cookTask={recipe,out,left:duration,total:duration};say('চুলায় রান্না শুরু · '+duration+' সেকেন্ড');save();sheet.style.display='none'}
+ const addJob=job;job=()=>{if(!car&&Math.hypot(P.x-sx,P.z-sz)<4.5)return['🥬 ফল ও সবজির দোকান · Q',market];if(!car&&inKitchen())return['🍳 রান্নাঘর · রান্না করো',kitchen];return addJob()};
+ const oldSave=save;save=()=>{oldSave();if(run&&P.hp>0){const s=LS('sp-save')&&LS('sp-loot')||{};LS('sp-loot',{...s,bag:[...bag],taken,foodHealBuff:healBuff})}};
+ const oldStart=start;start=()=>{cookTask=null;healBuff=0;oldStart();const data=LS('sp-save')&&LS('sp-loot');bag=Array.isArray(bag)?bag.slice(0,IT.length):IT.map(()=>0);while(bag.length<IT.length)bag.push(0);bag=bag.map(v=>Number.isFinite(+v)&&+v>=0?Math.floor(+v):0);healBuff=Math.min(30,Math.max(0,+data?.foodHealBuff||0));};
+ const oldUpdate=update;update=dt=>{oldUpdate(dt);if(!run){progress.style.display='none';return}if(healBuff>0){const heal=Math.min(dt*.32,100-P.hp);if(heal>0)P.hp+=heal;healBuff=Math.max(0,healBuff-dt)}if(cookTask){cookTask.left-=dt;progress.style.display='block';progressText.textContent='🍳 রান্না হচ্ছে: '+cookTask.out+' · '+Math.max(0,cookTask.left).toFixed(1)+'s';progressFill.style.width=(100*(1-cookTask.left/cookTask.total)).toFixed(0)+'%';if(cookTask.left<=0){const out=cookTask.out;cookTask=null;progress.style.display='none';product(out,'রান্না শেষ');save()}}else progress.style.display='none'};
+ const stockHud=document.createElement('div');stockHud.id='food-stock-hud';wrap.appendChild(stockHud);const oldDraw=draw;draw=()=>{oldDraw();if(!run){stockHud.style.display='none';return}if(performance.now()-uiAt<300)return;uiAt=performance.now();const names=['🥬','🍎','🍚','🌾','🧂','💧','🐟','🍃','🍲','🥣','🍛','🫓','🍵','♨️','🥤'];const owned=names.map((n,i)=>bag[oldLen+i]>0?n+'×'+bag[oldLen+i]:null).filter(Boolean);stockHud.textContent=owned.length?'🍱 '+owned.join('  '):'🍱 রান্নার ব্যাগ খালি';stockHud.style.display='block'};
+ const oldReset=$('reset').onclick;$('reset').onclick=e=>{cookTask=null;healBuff=0;progress.style.display='none';LS('sp-loot',null);if(oldReset)oldReset.call($('reset'),e)};
+ window.__dhakaFoodDebug=Object.freeze({items:()=>Object.fromEntries(defs.map((d,i)=>[d[0],bag[oldLen+i]||0])),cook:(r)=>{if(!inKitchen())return false;const f={riceFish:()=>beginCook('riceFish',['🍚 চাল','🐟 মাছ','🧂 মসলা'],'🍛 ভাত-মাছ তরকারি',3)}[r];if(!f)return false;f();return true},state:()=>({healingSeconds:healBuff,cooking:cookTask&&{...cookTask},capacity:count()+'/'+CAP})});
+})();
 </script>
 </body></html>
