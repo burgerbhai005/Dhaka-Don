@@ -73,3 +73,20 @@ Browser console-এ `window.__dhakaDebug` ব্যবহার করা যা
 - খাদ্য ও cooking-heal state `sp-loot`-এর bag/taken data-র সঙ্গে সেভ হয়; নতুন item slot যোগ হলেও পুরনো ছোট bag save নিরাপদে প্রসারিত হয়। Reset-এ run save cluster পরিষ্কার হয় এবং চলতি রান্না বাতিল হয়।
 
 যাচাই: ৩৪টি inline script block-এ `node --check` এবং `git diff --check` সফল। Browser playtest—দোকানে কেনা, ব্যাগ capacity, ingredient consumption, recipe timer, meal effect ও reload/reset persistence—এখনো হাতে চালানো হয়নি; syntax validation gameplay pass নয়।
+
+## ব্যাকগ্রাউন্ড মিউজিক সুইচ
+
+- গেমে ছোট `♫` বোতাম বা বিদ্যমান music বোতাম (`#mus`) দিয়ে background music চালু/বন্ধ করা যায়। `♫` প্যানেলে আলাদা mute/toggle, ০–১০০% music-only volume slider এবং mood/track selector আছে। সেটিংস `sp-set`-এ থাকে; কণ্ঠ/ডায়ালগের আগের voice mute ও volume নিয়ন্ত্রণ আলাদা, সেগুলো অপরিবর্তিত। কিবোর্ডের `M`-ও আগের মতো music toggle করে।
+- `অটো মুড` চালু থাকলে গেমের বিদ্যমান পরিবেশ-নির্ভর সুর বদলায়; নির্দিষ্ট built-in track বেছে নিলে সেটি mood auto-switch বন্ধ রেখে বাজে। রেডিও থেকে লোকাল গান যোগ করা থাকলে selector-এ সেগুলিও দেখা যায়।
+- কোনো network/audio asset দরকার নেই: default-এ inline Web Audio procedural track চলে। AudioContext/decoder/লোকাল track অনুপস্থিত বা ব্যর্থ হলে সিস্টেম নীরব থাকে; gameplay error দেখায় না।
+- Console helper: `window.__dhakaMusicDebug.state()`, `.toggle(true|false)`, `.setVolume(0..1)`, `.selectTrack('auto'|'st:0'|'file:0')`।
+
+যাচাই: ৩৫টি inline script block-এ `node --check` সফল, `git diff --check` সফল। Browser-এ audio gesture policy, volume separation, uploaded local track, preference reload এবং mobile popover layout এখনও hands-on পরীক্ষা করা হয়নি।
+
+## রেডিও প্লেলিস্ট ও ডায়ালগ ডাকে মিউজিক
+
+`♫` প্যানেলটি এখন mini-radio/playlist রূপে: এখনকার track name, play/pause, আগের/পরের track, dropdown playlist, volume slider, mute এবং **কথা/ডায়ালগে মিউজিক কমাও** switch আছে। বাংলাদেশি লোক/শহুরে mood-এ তৈরি inline original procedural tunes (“ভোরের সুর”, “ঢাকা রক”, “নদীর গান”, “বাজারের সুর” প্রভৃতি) ও আগে ফোনের রেডিওতে যোগ করা local audio একই playlist-এ দেখা যায়। এগুলো কোনো copyrighted commercial song-এর stream নয়; external streaming/network dependency নেই।
+
+Music `sp-set`-এ mute/volume/track/duck preference সংরক্ষণ করে। Fixed playlist track mission/location transition-এ চলতে থাকে; Auto mode-এ দৃশ্য/মুড অনুযায়ী built-in tune বদলায়। সংলাপ/subtitle speech শুরু হলে duck option on থাকলে music দ্রুত প্রায় ২৪% level-এ নেমে পরে ধীরে স্বাভাবিক হয়; dialogue volume নিজস্ব setting-এ থাকে। Local song অনুপস্থিত/decoder ব্যর্থ হলে তা silently skip করে offline built-in track চালু থাকে।
+
+শেষ পরিবর্তনের যাচাই: ৩৫টি inline script block-এ `node --check`, `git diff --check` সফল। WebAudio playback/duck fade এবং mission transition বাস্তব browser-এ পরীক্ষা করা হয়নি।
